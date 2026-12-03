@@ -127,6 +127,37 @@
             border: 1px solid var(--ws-border);
             border-radius: var(--ws-r-md);
         }
+        /* Selfie review: the whole photo (laptop webcams are landscape, phones
+           portrait), with who, when and where underneath it. */
+        .sf-photo { display: flex; align-items: center; justify-content: center; background: #0b0f14; min-height: 220px; }
+        .sf-photo img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; }
+        .sf-photo-empty { aspect-ratio: 4/3; background: rgba(255,255,255,0.04); }
+        .sf-facts { display: grid; grid-template-columns: 64px 1fr; gap: 4px 10px; margin: 0; font-size: 12px; line-height: 1.5; color: var(--ws-text-2); }
+        .sf-facts dt { color: var(--ws-text-dim); font-weight: 700; }
+        .sf-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+        .sf-facts b { color: var(--ws-text); font-weight: 800; }
+        /* AI assessments */
+        .ai-band { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+        .ai-band.expert, .ai-band.strong { background: rgba(16,185,129,0.16); color: #059669; }
+        .ai-band.proficient { background: rgba(13,148,136,0.14); color: #0f766e; }
+        .ai-band.developing { background: rgba(245,158,11,0.18); color: #b45309; }
+        .ai-band.foundation { background: rgba(244,63,94,0.15); color: #be123c; }
+        :root[data-theme="dark"] .ai-band.expert, :root[data-theme="dark"] .ai-band.strong { color: #6ee7b7; }
+        :root[data-theme="dark"] .ai-band.proficient { color: #5eead4; }
+        :root[data-theme="dark"] .ai-band.developing { color: #fcd34d; }
+        :root[data-theme="dark"] .ai-band.foundation { color: #fda4af; }
+        .ai-secs { display: grid; grid-template-columns: repeat(5, 14px); gap: 3px; align-items: end; height: 26px; }
+        .ai-secs i { display: block; width: 14px; border-radius: 3px 3px 1px 1px; background: var(--ws-border-2); position: relative; }
+        .ai-secs i.hi { background: #10b981; } .ai-secs i.mid { background: #0d9488; } .ai-secs i.lo { background: #f59e0b; }
+        .ai-table tbody tr.ai-row { cursor: pointer; }
+        .ai-detail td { background: var(--ws-surface-2); }
+        .ai-detail .grid-2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; padding: 6px 4px; }
+        .ai-detail h4 { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ws-text-dim); margin: 0 0 8px; }
+        .ai-detail .bar { display: grid; grid-template-columns: 170px 1fr 70px; gap: 10px; align-items: center; font-size: 12px; margin-bottom: 6px; }
+        .ai-detail .track { height: 8px; border-radius: 99px; background: var(--ws-border); overflow: hidden; }
+        .ai-detail .track b { display: block; height: 100%; border-radius: inherit; }
+        .ai-detail ul { margin: 0 0 10px; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
+        @media (max-width: 900px) { .ai-detail .grid-2 { grid-template-columns: minmax(0, 1fr); } .ai-detail .bar { grid-template-columns: 120px 1fr 60px; } }
         .side-head {
             font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
             color: var(--ws-text-dim); padding: 0 10px 6px;
@@ -589,6 +620,94 @@
                     <div id="quiz-empty" class="hidden p-16 text-center text-slate-400">
                         <p class="font-bold text-lg mb-1">No quiz results yet</p>
                         <p class="text-sm">Employees will appear here after they complete MCQ quizzes.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI ASSESSMENTS PANEL (results the server saved when it graded each /aitest) -->
+            <div id="aitests-panel" class="hidden">
+                <p id="ai-missing" class="hidden glass rounded-2xl p-4 mb-6 text-sm font-bold text-amber-300">Section and writing scores appear after <span class="mono">supabase-ai-assessment-migration.sql</span> is run in Supabase. Scores below are still the server's own.</p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+                    <div class="stat-card purple">
+                        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8z"/></svg></div>
+                        <div class="stat-body">
+                            <div class="stat-key">Assessments</div>
+                            <div id="ai-stat-total" class="stat-num">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card blue">
+                        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+                        <div class="stat-body">
+                            <div class="stat-key">People assessed</div>
+                            <div id="ai-stat-people" class="stat-num">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card emerald">
+                        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+                        <div class="stat-body">
+                            <div class="stat-key">Avg score</div>
+                            <div id="ai-stat-avg" class="stat-num text-emerald-300">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+                        <div class="stat-body">
+                            <div class="stat-key">Strong or better</div>
+                            <div id="ai-stat-strong" class="stat-num text-orange-300">0</div>
+                        </div>
+                    </div>
+                    <div class="stat-card rose">
+                        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                        <div class="stat-body">
+                            <div class="stat-key">With tab switches</div>
+                            <div id="ai-stat-away" class="stat-num text-rose-300">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+                    <div class="glass rounded-2xl p-5">
+                        <div class="section-head"><h3><span class="ic ic-chart"></span>Average by section</h3><span class="sub" id="ai-sec-sub">Filtered results</span></div>
+                        <div style="height: 200px; position: relative;"><canvas id="ai-section-chart"></canvas></div>
+                    </div>
+                    <div class="glass rounded-2xl p-5">
+                        <div class="section-head"><h3><span class="ic ic-target"></span>Score bands</h3><span class="sub">Filtered results</span></div>
+                        <div style="height: 200px; position: relative;"><canvas id="ai-band-chart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-4 mb-6 flex flex-wrap gap-3 items-center">
+                    <input id="ai-search" type="text" placeholder="Search by employee ID, name, email or role…"
+                        class="glass flex-1 min-w-[180px] px-4 py-2 rounded-xl text-sm font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400/40">
+                    <select id="ai-role" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Role"><option value="">All roles</option></select>
+                    <select id="ai-level" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Seniority">
+                        <option value="">All levels</option><option value="entry">Entry</option><option value="mid">Mid level</option><option value="senior">Senior</option>
+                    </select>
+                    <select id="ai-band" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Band">
+                        <option value="">All bands</option><option value="expert">Outstanding</option><option value="strong">Strong</option><option value="proficient">Proficient</option><option value="developing">Developing</option><option value="foundation">Needs development</option>
+                    </select>
+                    <select id="ai-sort" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Sort">
+                        <option value="created_at.desc">Newest first</option><option value="created_at.asc">Oldest first</option>
+                        <option value="accuracy.desc">Highest score</option><option value="accuracy.asc">Lowest score</option><option value="violations.desc">Most tab switches</option>
+                    </select>
+                    <label class="glass px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                        <input type="checkbox" id="ai-best" class="accent-purple-500"> Best per person
+                    </label>
+                    <button id="ai-export" type="button" class="btn-primary text-white font-black px-5 py-2 rounded-xl text-sm">Export CSV</button>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm ai-table">
+                            <thead><tr>
+                                <th>Employee</th><th>Role</th><th>Score</th><th>Questions</th><th>Written</th><th>Sections</th><th>Time</th><th>Tab switches</th><th>Date</th>
+                            </tr></thead>
+                            <tbody id="ai-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div id="ai-empty" class="hidden p-16 text-center text-slate-400">
+                        <p class="font-bold text-lg mb-1">No AI assessments yet</p>
+                        <p class="text-sm">Results appear here when employees finish an AI skills assessment.</p>
                     </div>
                 </div>
             </div>
@@ -1394,6 +1513,7 @@
                 { label: 'Tools', items: [
                     { key: 'results',    title: 'Typing',        icon: 'keyboard',    tab: 'results' },
                     { key: 'quizzes',    title: 'Quizzes',       icon: 'quiz',        tab: 'quizzes' },
+                    { key: 'aitests',    title: 'AI assessments', icon: 'sparkle',    tab: 'aitests' },
                     { key: 'email', title: 'Email monitoring', icon: 'chat', tab: 'email' },
                     { key: 'bitrix',     title: 'Bitrix24',      icon: 'chat',        tab: 'bitrix' },
                     { key: 'audit', title: 'Audit log', icon: 'report', tab: 'audit' },
@@ -1825,6 +1945,169 @@
             });
         }
 
+        // ---------- AI skills assessments ----------
+        // Saved by the server when it graded each test (api/quiz.js): scores
+        // and sections are its own. details is absent before the migration.
+        let aiData = null, aiSectionChart = null, aiBandChart = null;
+        const AI_BANDS = [['expert', 'Outstanding'], ['strong', 'Strong'], ['proficient', 'Proficient'], ['developing', 'Developing'], ['foundation', 'Needs development']];
+        const AI_LEVEL = { entry: 'Entry', mid: 'Mid level', senior: 'Senior' };
+        const AI_SECTIONS = [['aptitude', 'Quantitative aptitude'], ['reasoning', 'Logical reasoning'], ['verbal', 'Verbal and communication'], ['role', 'Role knowledge'], ['situational', 'Workplace judgement']];
+        function aiBandOf(r) {
+            const d = r.details || {};
+            if (d.band) return d.band;
+            const p = r.accuracy || 0;
+            return p >= 85 ? 'expert' : p >= 70 ? 'strong' : p >= 55 ? 'proficient' : p >= 40 ? 'developing' : 'foundation';
+        }
+        const aiBandLabel = k => (AI_BANDS.find(b => b[0] === k) || [k, k])[1];
+        const aiRole = r => (r.details && r.details.role) || r.ai_topic || '';
+        const aiTone = p => p >= 70 ? 'hi' : p >= 45 ? 'mid' : 'lo';
+
+        async function loadAiTests() {
+            if (!adminAuthenticated) return;
+            document.getElementById('ai-tbody').innerHTML = '<tr><td colspan="9" class="p-8 text-center text-slate-400 font-bold animate-pulse">Loading AI assessments…</td></tr>';
+            try {
+                const r = await adminFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ai_assessments' }) });
+                const data = await r.json();
+                if (!r.ok) throw new Error(data.error || 'Failed');
+                aiData = data.results || [];
+                document.getElementById('ai-missing').classList.toggle('hidden', !aiData.length || aiData.some(x => x.details));
+                const roles = [...new Set(aiData.map(aiRole).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+                const sel = document.getElementById('ai-role'), keep = sel.value;
+                sel.innerHTML = '<option value="">All roles</option>' + roles.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+                sel.value = roles.includes(keep) ? keep : '';
+                renderAiTests();
+            } catch (e) {
+                document.getElementById('ai-tbody').innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-300 font-bold">${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        function aiFiltered() {
+            const q = document.getElementById('ai-search').value.trim().toLowerCase();
+            const role = document.getElementById('ai-role').value;
+            const level = document.getElementById('ai-level').value;
+            const bandF = document.getElementById('ai-band').value;
+            const [key, dir] = document.getElementById('ai-sort').value.split('.');
+            let rows = (aiData || []).filter(r =>
+                (!q || [r.employee_id, r.full_name, r.email, aiRole(r)].some(v => String(v || '').toLowerCase().includes(q))) &&
+                (!role || aiRole(r) === role) && (!level || r.difficulty === level) && (!bandF || aiBandOf(r) === bandF));
+            if (document.getElementById('ai-best').checked) {
+                const best = new Map();
+                rows.forEach(r => { const b = best.get(r.user_id); if (!b || (r.accuracy || 0) > (b.accuracy || 0)) best.set(r.user_id, r); });
+                rows = [...best.values()];
+            }
+            return rows.sort((a, b) => {
+                const av = key === 'created_at' ? new Date(a.created_at) : (a[key] || 0), bv = key === 'created_at' ? new Date(b.created_at) : (b[key] || 0);
+                return dir === 'asc' ? av - bv : bv - av;
+            });
+        }
+
+        function renderAiTests() {
+            const rows = aiFiltered();
+            const all = aiData || [];
+            const avg = rows.length ? Math.round(rows.reduce((s, r) => s + (r.accuracy || 0), 0) / rows.length) : 0;
+            document.getElementById('ai-stat-total').innerText = rows.length;
+            document.getElementById('ai-stat-people').innerText = new Set(rows.map(r => r.user_id)).size;
+            document.getElementById('ai-stat-avg').innerText = avg + '%';
+            document.getElementById('ai-stat-strong').innerText = rows.length ? Math.round(100 * rows.filter(r => (r.accuracy || 0) >= 70).length / rows.length) + '%' : '0%';
+            document.getElementById('ai-stat-away').innerText = rows.filter(r => (r.violations || 0) > 0).length;
+            document.getElementById('ai-sec-sub').textContent = rows.length === all.length ? 'All results' : `${rows.length} of ${all.length} results`;
+
+            const tbody = document.getElementById('ai-tbody'), empty = document.getElementById('ai-empty');
+            empty.classList.toggle('hidden', rows.length > 0);
+            tbody.innerHTML = rows.map(r => {
+                const d = r.details || {}, b = aiBandOf(r);
+                const secs = (d.sections || []);
+                const bars = secs.length
+                    ? `<div class="ai-secs" title="${escapeHtml(secs.map(x => `${x.name}: ${x.right}/${x.total}`).join('\n'))}">${secs.map(x => `<i class="${aiTone(x.pct)}" style="height:${Math.max(3, Math.round(26 * x.pct / 100))}px"></i>`).join('')}</div>`
+                    : '<span class="text-slate-500">—</span>';
+                const w = d.writing ? (d.writing.score == null ? '<span class="text-slate-500" title="Not marked">—</span>' : `<b class="mono">${d.writing.score}</b><span class="text-slate-400">/10</span>`) : '<span class="text-slate-500">—</span>';
+                const away = (r.violations || 0) > 0 ? `<span class="text-rose-300 font-black">${r.violations}</span>` : '<span class="text-slate-500">0</span>';
+                const mins = r.time_sec ? `${Math.floor(r.time_sec / 60)}m ${r.time_sec % 60}s` : '—';
+                return `<tr class="ai-row" data-ai="${escapeHtml(String(r.id))}" tabindex="0" aria-expanded="false">
+                    <td class="font-bold text-white">${empNameHtml(r.employee_id, r.full_name)}<div class="text-slate-400 text-[10px]">${escapeHtml(r.email || '')}</div></td>
+                    <td class="text-xs"><b>${escapeHtml(aiRole(r) || '—')}</b><div class="text-slate-400 text-[10px]">${escapeHtml(AI_LEVEL[r.difficulty] || r.difficulty || '')}${d.length ? ' · ' + escapeHtml(d.length) : ''}</div></td>
+                    <td><div class="flex items-center gap-2"><b class="mono text-base">${r.accuracy ?? 0}%</b><span class="ai-band ${b}">${aiBandLabel(b)}</span></div></td>
+                    <td class="mono">${r.score ?? 0}/${r.total ?? 0}</td>
+                    <td>${w}</td>
+                    <td>${bars}</td>
+                    <td class="mono text-slate-300 text-xs">${mins}</td>
+                    <td>${away}${r.auto_submitted ? ' <span title="Submitted when time ran out">⏱</span>' : ''}</td>
+                    <td class="text-slate-400 text-xs">${formatDate(r.created_at)}</td>
+                </tr>`;
+            }).join('');
+            renderAiCharts(rows);
+        }
+
+        function aiDetailHtml(r) {
+            const d = r.details || {};
+            const list = (t, a) => a && a.length ? `<h4>${t}</h4><ul>${a.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '';
+            const secs = (d.sections || []).map(x => `<div class="bar"><span>${escapeHtml(x.name)}</span><span class="track"><b style="width:${x.pct}%;background:${x.pct >= 70 ? '#10b981' : x.pct >= 45 ? '#0d9488' : '#f59e0b'}"></b></span><span class="mono">${x.right}/${x.total} · ${x.pct}%</span></div>`).join('');
+            return `<tr class="ai-detail"><td colspan="9"><div class="grid-2">
+                <div><h4>Sections</h4>${secs || '<p class="text-slate-400 text-xs">Section scores are saved after the migration is run.</p>'}
+                    ${d.writing ? `<h4 style="margin-top:12px">Written task</h4><p class="text-xs">${escapeHtml(d.writing.title || '')} · <b>${d.writing.score == null ? 'not marked' : d.writing.score + '/10'}</b></p>` : ''}</div>
+                <div>${d.headline ? `<h4>AI verdict</h4><p class="text-sm font-bold" style="margin:0 0 10px">${escapeHtml(d.headline)}</p>` : ''}
+                    ${list('Strengths', d.strengths)}${list('Focus areas', d.focus_areas)}
+                    ${d.focus ? `<p class="text-xs text-slate-400">Asked to emphasise: ${escapeHtml(d.focus)}</p>` : ''}
+                    <p class="text-xs text-slate-400">Multiple choice ${d.mcq_pct ?? Math.round(100 * (r.score || 0) / (r.total || 1))}% · ${r.auto_submitted ? 'submitted when time ran out' : 'submitted by the employee'}</p></div>
+            </div></td></tr>`;
+        }
+
+        function renderAiCharts(rows) {
+            if (!window.Chart) return;
+            const ink = chartInk();
+            const avgs = AI_SECTIONS.map(([k]) => {
+                const v = rows.map(r => ((r.details && r.details.sections) || []).find(x => x.key === k)).filter(Boolean);
+                return v.length ? Math.round(v.reduce((s, x) => s + x.pct, 0) / v.length) : 0;
+            });
+            if (aiSectionChart) aiSectionChart.destroy();
+            aiSectionChart = new Chart(document.getElementById('ai-section-chart'), {
+                type: 'bar',
+                data: { labels: AI_SECTIONS.map(x => x[1]), datasets: [{ data: avgs, backgroundColor: avgs.map(p => p >= 70 ? '#10b981' : p >= 45 ? '#0d9488' : '#f59e0b'), borderRadius: 6, maxBarThickness: 22 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    scales: { x: { min: 0, max: 100, ticks: { color: ink.body, callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.15)' } }, y: { ticks: { color: ink.body, font: { weight: 'bold' } }, grid: { display: false } } },
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: ink.bg, titleColor: ink.title, bodyColor: ink.body, callbacks: { label: c => ` ${c.raw}% average` } } } }
+            });
+            const counts = AI_BANDS.map(([k]) => rows.filter(r => aiBandOf(r) === k).length);
+            if (aiBandChart) aiBandChart.destroy();
+            aiBandChart = new Chart(document.getElementById('ai-band-chart'), {
+                type: 'bar',
+                data: { labels: AI_BANDS.map(x => x[1]), datasets: [{ data: counts, backgroundColor: ['#059669', '#10b981', '#0d9488', '#f59e0b', '#f43f5e'], borderRadius: 6, maxBarThickness: 40 }] },
+                options: { responsive: true, maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { color: ink.body, precision: 0 }, grid: { color: 'rgba(148,163,184,0.15)' } }, x: { ticks: { color: ink.body, font: { weight: 'bold' } }, grid: { display: false } } },
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: ink.bg, titleColor: ink.title, bodyColor: ink.body } } }
+            });
+        }
+
+        ['ai-search', 'ai-role', 'ai-level', 'ai-band', 'ai-sort', 'ai-best'].forEach(id =>
+            document.getElementById(id).addEventListener(id === 'ai-search' ? 'input' : 'change', renderAiTests));
+        function aiToggle(tr) {
+            const open = tr.getAttribute('aria-expanded') === 'true';
+            const next = tr.nextElementSibling;
+            if (open && next && next.classList.contains('ai-detail')) next.remove();
+            else { const r = (aiData || []).find(x => String(x.id) === tr.dataset.ai); if (r) tr.insertAdjacentHTML('afterend', aiDetailHtml(r)); }
+            tr.setAttribute('aria-expanded', String(!open));
+        }
+        document.getElementById('ai-tbody').addEventListener('click', e => { const tr = e.target.closest('tr.ai-row'); if (tr && !e.target.closest('a')) aiToggle(tr); });
+        document.getElementById('ai-tbody').addEventListener('keydown', e => { const tr = e.target.closest('tr.ai-row'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); aiToggle(tr); } });
+        document.addEventListener('admin-refresh', e => { if (e.detail && e.detail.tab === 'aitests') loadAiTests(); });
+        document.getElementById('ai-export').addEventListener('click', () => {
+            const rows = aiFiltered();
+            const head = ['Employee ID', 'Name', 'Email', 'Company', 'Role', 'Level', 'Length', 'Score %', 'Band', 'Questions right', 'Questions', 'Written /10',
+                          ...AI_SECTIONS.map(x => x[1] + ' %'), 'Time (s)', 'Tab switches', 'Time ran out', 'Date'];
+            const body = rows.map(r => {
+                const d = r.details || {}, secs = d.sections || [];
+                return [r.employee_id || '', r.full_name || '', r.email || '', r.company || '', aiRole(r), AI_LEVEL[r.difficulty] || r.difficulty || '', d.length || '',
+                        r.accuracy ?? '', aiBandLabel(aiBandOf(r)), r.score ?? '', r.total ?? '', d.writing && d.writing.score != null ? d.writing.score : '',
+                        ...AI_SECTIONS.map(([k]) => { const x = secs.find(s => s.key === k); return x ? x.pct : ''; }),
+                        r.time_sec ?? '', r.violations || 0, r.auto_submitted ? 'yes' : 'no', r.created_at || ''];
+            });
+            const csv = [head, ...body].map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            link.download = `ai-assessments-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+        });
+
         // CSV export for quizzes
         document.getElementById('quiz-export').addEventListener('click', () => {
             const rows = [
@@ -1974,6 +2257,7 @@
                 });
                 if (currentTab === 'employees' && allEmployees.length === 0) loadEmployees();
                 if (currentTab === 'quizzes'   && allQuizzes.length === 0)   loadQuizzes();
+                if (currentTab === 'aitests'   && !aiData)                   loadAiTests();
                 if (currentTab === 'wfh'       && allWfh.length === 0)       loadWfh();
                 if (currentTab === 'friday'    && allFriday.length === 0)    loadFriday();
                 if (currentTab === 'attendance' && !attReport)               loadAttendance();
@@ -2274,6 +2558,7 @@
                     <td class="adm-assess whitespace-nowrap text-xs">
                         <span title="Typing tests taken · best WPM"><b class="mono">${e.tests || 0}</b> tests · <b class="mono text-blue-300">${e.best_wpm || 0}</b> wpm</span>
                         <span title="Quizzes taken · best score"><b class="mono">${e.quiz_attempts || 0}</b> quizzes · <b class="mono text-purple-300">${e.best_quiz_score || 0}</b> best${strikes > 0 ? ` · <b class="mono text-rose-300" title="${strikes} quiz rule violation${strikes === 1 ? '' : 's'}">${strikes} strike${strikes === 1 ? '' : 's'}</b>` : ''}</span>
+                        ${e.ai_attempts ? `<span title="AI skills assessments taken · best overall score"><b class="mono">${e.ai_attempts}</b> AI · <b class="mono text-emerald-300">${e.best_ai_pct || 0}%</b> best</span>` : ''}
                     </td>
                     <td class="text-slate-400 text-xs whitespace-nowrap" title="${e.last_test_at ? escapeHtml(formatDate(e.last_test_at)) : ''}">${e.last_test_at ? formatDay(e.last_test_at) : '—'}</td>
                     <td class="adm-stick-r adm-actions text-right whitespace-nowrap">
@@ -3754,20 +4039,21 @@
             document.getElementById('sf-grid').innerHTML = rows.length ? rows.map(s => `
                 <div class="glass rounded-2xl overflow-hidden">
                     ${s.photo_url
-                        ? `<a href="${escapeHtml(s.photo_url)}" target="_blank" rel="noopener">
-                             <img src="${escapeHtml(s.photo_url)}" alt="selfie" loading="lazy"
-                                  style="width:100%;aspect-ratio:3/4;object-fit:cover;display:block;"></a>`
-                        : `<div style="width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);">
+                        ? `<a href="${escapeHtml(s.photo_url)}" target="_blank" rel="noopener" class="sf-photo" title="Open the full photo">
+                             <img src="${escapeHtml(s.photo_url)}" alt="Selfie of ${escapeHtml(s.full_name || 'employee')}" loading="lazy"></a>`
+                        : `<div class="sf-photo sf-photo-empty">
                              <span class="text-slate-500 text-xs font-bold text-center px-3">Photo purged<br>(over 90 days old)</span></div>`}
                     <div class="p-4">
                         <p class="text-white font-black text-sm">${empNameHtml(s.employee_id, s.full_name)}</p>
-                        <p class="text-slate-400 text-xs font-bold mb-2">${escapeHtml(s.company || '')}</p>
-                        <p class="text-slate-200 font-bold text-xs mb-1">${SF_EVENT[s.event_type] || s.event_type} · ${escapeHtml(s.pretty_time || '')}</p>
-                        <p class="text-slate-500 text-xs font-bold mb-2">${escapeHtml(s.pretty_date || '')}</p>
-                        ${s.map_url
-                            ? `<a href="${escapeHtml(s.map_url)}" target="_blank" rel="noopener"
-                                 class="text-blue-300 text-xs font-bold hover:text-blue-200">📍 ${Number(s.latitude).toFixed(4)}, ${Number(s.longitude).toFixed(4)}${s.accuracy_m ? ` (±${Math.round(s.accuracy_m)}m)` : ''}</a>`
-                            : '<span class="text-rose-300 text-xs font-bold">No location</span>'}
+                        <p class="text-slate-400 text-xs font-bold mb-3">${escapeHtml(s.company || '')}</p>
+                        <dl class="sf-facts">
+                            <dt>Event</dt><dd><b>${SF_EVENT[s.event_type] || escapeHtml(s.event_type || '')}</b> · ${escapeHtml(s.pretty_time || '')}</dd>
+                            <dt>Date</dt><dd>${escapeHtml(s.pretty_date || '')}</dd>
+                            <dt>Address</dt><dd>${s.location_address ? escapeHtml(s.location_address) : '<span class="text-slate-500">Not found</span>'}</dd>
+                            <dt>Location</dt><dd>${s.map_url
+                                ? `<a href="${escapeHtml(s.map_url)}" target="_blank" rel="noopener" class="text-blue-300 font-bold hover:text-blue-200">${Number(s.latitude).toFixed(5)}, ${Number(s.longitude).toFixed(5)}</a>${s.accuracy_m ? ` · ±${Math.round(s.accuracy_m)}m` : ''}`
+                                : '<span class="text-rose-300 font-bold">No location</span>'}</dd>
+                        </dl>
                         <div class="mt-3 mb-3">${sfBadge(s.review_status)}</div>
                         <div class="flex gap-2">
                             <button type="button" data-sf-ok="${s.id}" class="glass flex-1 py-2 rounded-xl text-xs font-bold text-emerald-300 hover:bg-emerald-500/10">Approve</button>

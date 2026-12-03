@@ -521,7 +521,7 @@
         $('ait-wait-sub').textContent = grading ? 'Scoring every section and reading your written answer.' : 'Writing questions for ' + setup.role + '. This takes about 10 to 20 seconds.';
         var steps = grading ? ['Scoring the multiple-choice sections', 'Marking the written task', 'Writing your report'] : STEPS;
         $('ait-steps').innerHTML = steps.map(function (s) { return '<li><span class="st" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
-        $('ait-wait-error').hidden = true; $('ait-wait-actions').hidden = true;
+        $('ait-wait-error').hidden = true; $('ait-wait-actions').hidden = true; $('ait-wait-retry').textContent = 'Try again';
         show('v-wait');
         var lis = $('ait-steps').querySelectorAll('li'), i = 0;
         lis[0].classList.add('run');
@@ -690,37 +690,26 @@
         var timeSec = Math.round((Date.now() - T.startedAt) / 1000);
         waitView('grade');
         try {
-            var r = await api({ mode: 'grade', token: T.token, choices: T.choices, answer: T.answer });
+            var r = await api({ mode: 'grade', token: T.token, choices: T.choices, answer: T.answer, time_sec: timeSec, away: T.away || 0, auto: !!auto });
             waitDone();
             await new Promise(function (res) { setTimeout(res, 400); });
             var result = { r: r, questions: T.questions, choices: T.choices, answer: T.answer, timeSec: timeSec, away: T.away, auto: !!auto };
-            var done = T; T = null; save();
+            T = null; save();
             report(result);
-            store(result, done);
         } catch (e) {
+            if (e.status === 409 || e.status === 410 || e.status === 403 || e.status === 400) {
+                // Already graded, expired or not this person's: nothing to retry.
+                T = null; save();
+                waitFail(e.message, function () { show('v-setup'); loadHistory(); });
+                $('ait-wait-retry').textContent = 'Back to start';
+                $('ait-wait-back').onclick = function () { show('v-setup'); loadHistory(); };
+                return;
+            }
             T.submitting = false;
             waitFail(e.message + ' Your answers are kept.', function () { submit(true); });
             $('ait-wait-back').onclick = function () { startTest(); };
         }
     }
-    async function store(res) {
-        try {
-            var s = await session(); if (!s) return;
-            var r = res.r;
-            await sb.from('quiz_results').insert({
-                user_id: s.user.id,
-                full_name: (s.user.user_metadata && s.user.user_metadata.full_name) || s.user.email.split('@')[0],
-                email: s.user.email,
-                category: 'ai-assessment',
-                category_label: 'AI assessment: ' + r.setup.role,
-                score: r.right, total: r.total, accuracy: r.overall,
-                time_sec: res.timeSec, difficulty: r.setup.level,
-                violations: res.away || 0, auto_submitted: res.auto,
-                ai_generated: true, ai_topic: r.setup.role
-            });
-        } catch (e) { console.warn('[aitest] result not saved', e); }
-    }
-
     /* -------------------------------------------------------------- report */
     function list(items, cls) { return items && items.length ? '<ul class="ait-list ' + cls + '">' + items.map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '<p class="ait-empty">Not available.</p>'; }
     function fmtTime(s) { var m = Math.floor(s / 60); return m + 'm ' + (s % 60) + 's'; }
@@ -735,7 +724,7 @@
                 '<div>' +
                     '<span class="ait-band ' + r.band.key + '">' + esc(r.band.label) + '</span>' +
                     '<h1 id="ait-r-head">' + esc(rep && rep.headline ? rep.headline : 'Your assessment results') + '</h1>' +
-                    '<p class="meta">' + esc(r.setup.role) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + '</p>' +
+                    '<p class="meta">' + esc(r.setup.role) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + (r.saved === false ? ' · <span style="color:var(--ws-accent-text)">not saved to your history</span>' : '') + '</p>' +
                     '<div class="ait-stats">' +
                         '<div class="ait-stat"><span>Questions</span><b>' + r.right + '/' + r.total + '</b></div>' +
                         '<div class="ait-stat"><span>Written</span><b>' + (w ? w.score + '/10' : '—') + '</b></div>' +
