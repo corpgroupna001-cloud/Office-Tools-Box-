@@ -43,8 +43,8 @@ const PAGES = [
   ['/invoices', 'invoices'], ['/invoices?id=I1', 'invoice-record'],
   ['/quotes', 'quotes'], ['/quotes?id=Q1', 'quote-record'], ['/crm/forecast', 'forecast'],
   ['/crm/settings?section=lost', 'crm-lost-reasons'], ['/crm/settings?section=forms', 'crm-web-forms'], ['/form?f=smoke0000000000000000000000000001', 'web-form'],
-  ['/chat', 'messenger'], [`/call?id=${F.CALL}`, 'call'], ['/attendance', 'attendance'],
-  ['/wsm-admin', 'admin'], ['/wsm-admin?gate=1', 'admin-gate'], ['/wsm-admin/employees', 'admin-employees'], ['/wsm-admin?tab=attendance', 'admin-legacy-tab'], ['/wsm-admin/leave', 'admin-leave'], ['/wsm-admin/attendance', 'admin-deliveries'], ['/crm', 'themes'], ['/crm', 'dialogs'], ['/crm', 'paging'], ['/tasks', 'task-complete'], ['/crm', 'notif-settings'], ['/typingtest', 'typing'], ['/mcqquiz', 'quiz'], ['/aitest', 'aitest'], ['/signature', 'signature'], ['/recordings', 'recordings'],
+  ['/chat', 'messenger'], [`/call?id=${F.CALL}`, 'call'], ['/attendance', 'attendance'], ['/attendance', 'attendance-selfie'],
+  ['/wsm-admin', 'admin'], ['/wsm-admin?gate=1', 'admin-gate'], ['/wsm-admin/employees', 'admin-employees'], ['/wsm-admin?tab=attendance', 'admin-legacy-tab'], ['/wsm-admin/leave', 'admin-leave'], ['/wsm-admin/aitests', 'admin-aitests'], ['/wsm-admin/selfies', 'admin-selfies'], ['/wsm-admin/attendance', 'admin-deliveries'], ['/crm', 'themes'], ['/crm', 'dialogs'], ['/crm', 'paging'], ['/tasks', 'task-complete'], ['/crm', 'notif-settings'], ['/typingtest', 'typing'], ['/mcqquiz', 'quiz'], ['/aitest', 'aitest'], ['/signature', 'signature'], ['/recordings', 'recordings'],
 ];
 const CRM_PAGES = new Set(['crm', 'crm-settings', 'companies', 'contacts', 'contact-record', 'leads', 'leads-list', 'lead-record', 'lead-imported', 'deals', 'deals-list', 'deal-record', 'deal-imported', 'boards', 'board', 'projects',
   'project-record', 'tasks', 'task-record', 'task-new', 'task-people', 'documents', 'document-record', 'calendar', 'calendar-day', 'calendar-week', 'calendar-month', 'calendar-schedule', 'employees', 'employees-tiles', 'org-chart', 'employee-record', 'invoices', 'invoice-record', 'quotes', 'quote-record', 'forecast', 'crm-lost-reasons', 'crm-web-forms']);
@@ -191,6 +191,26 @@ function adminApi(req, res) {
     const base = { success: true, results: [], rows: [], items: [], employees: [], data: [], shifts: [] };
     const emps = ADMIN_PEOPLE.map(({ status, status_emp, ...e }) => ({ ...e, status: status_emp }));
     if (action === 'employees') return send(res, 200, { ...base, employees: emps });
+    // Admin → AI assessments: two graded tests, with the details the server saves.
+    if (action === 'ai_assessments') {
+      const sec = (pcts) => AI.SECTIONS.map((x, i) => ({ key: x.key, name: x.name, right: Math.round(pcts[i] * 4 / 100), total: 4, pct: pcts[i] }));
+      return send(res, 200, { results: [
+        { id: 901, user_id: emps[0].id, employee_id: emps[0].employee_id || 'NSP-001', full_name: emps[0].full_name, email: emps[0].email, category: 'ai-assessment',
+          score: 15, total: 20, accuracy: 76, time_sec: 1210, difficulty: 'mid', violations: 0, auto_submitted: false, ai_topic: 'Sales executive', created_at: '2026-12-02T10:30:00Z',
+          details: { jti: 'a', role: 'Sales executive', level: 'mid', length: 'standard', band: 'strong', overall: 76, mcq_pct: 75, sections: sec([100, 75, 75, 50, 75]),
+                     writing: { score: 8, title: 'Reply to a delayed order' }, headline: 'A capable seller with sharp reasoning', strengths: ['Reasoning', 'Customer tone'], focus_areas: ['Role knowledge: pricing terms'] } },
+        { id: 902, user_id: (emps[1] || emps[0]).id, employee_id: (emps[1] || emps[0]).employee_id || 'NSP-002', full_name: (emps[1] || emps[0]).full_name, email: (emps[1] || emps[0]).email, category: 'ai-assessment',
+          score: 7, total: 15, accuracy: 44, time_sec: 900, difficulty: 'entry', violations: 3, auto_submitted: true, ai_topic: 'Customer support', created_at: '2026-12-01T09:05:00Z',
+          details: { jti: 'b', role: 'Customer support', level: 'entry', length: 'quick', band: 'developing', overall: 44, mcq_pct: 47, sections: sec([33, 67, 67, 33, 33]),
+                     writing: { score: 4, title: 'Handle a refund complaint' }, headline: 'Good instincts; numbers need practice', strengths: ['Communication'], focus_areas: ['Aptitude', 'Policy knowledge'] } },
+      ] });
+    }
+    if (action === 'att_selfies') return send(res, 200, { selfies: [
+      { id: 'S1', full_name: emps[0].full_name, employee_id: emps[0].employee_id || 'NSP-001', company: 'Nova Sportsmart Private Limited', event_type: 'LOGOUT', log_date: '2026-12-03',
+        pretty_time: '06:31:53 PM', pretty_date: '3 Dec 2026', latitude: 17.44112, longitude: 78.38915, accuracy_m: 40,
+        location_address: 'Road No. 2, Gachibowli, Hyderabad, Telangana 500032', map_url: 'https://www.google.com/maps?q=17.44112,78.38915',
+        review_status: 'pending', photo_url: '/icon-512.png' },
+    ], counts: { total: 1, pending: 1, approved: 0, flagged: 0 } });
     if (action === 'shift_list') return send(res, 200, { ...base, employees: emps });
     if (action === 'bitrix_status' || action === 'bitrix_save') {
       DB.__bitrix = DB.__bitrix || { company: 'Sportsmart Retail Private Limited', dialog_id: 'chat100', enabled: true,
@@ -283,6 +303,8 @@ function serveStatic(req, res, url) {
   // The AI skills assessment (/api/quiz calls Groq in production): a fixed test, built and
   // scored by the real lib/ai-assessment.js so the page meets the true response shapes.
   if (p === '/api/quiz' && req.method === 'POST') return aiQuiz(req, res);
+  // A WFH selfie punch (api/attendance-webhook.js records it in production).
+  if (p === '/api/attendance-webhook' && req.method === 'POST') return send(res, 200, { success: true, label: 'Login', at: '09:30 AM' });
   if (p.startsWith('/api/')) return send(res, 404, { error: 'not available in the smoke test' });
   if (p === '/messenger' || p === '/messenger/') p = '/chat/';
   if (p === '/admin' || p.startsWith('/admin/') && !p.endsWith('.js') && !p.endsWith('.css')) p = '/wsm-admin';
@@ -321,6 +343,9 @@ async function visit(browser, route, name, [vpName, viewport]) {
     const u = r.url();
     if (u.startsWith(ORIGIN)) return r.continue();
     if (/fonts\.(googleapis|gstatic)\.com/.test(u)) return r.respond({ status: 200, contentType: 'text/css', body: '' });
+    // The selfie sheet's address lookup (OpenStreetMap): a fixed Hyderabad address.
+    if (/nominatim\.openstreetmap\.org\/reverse/.test(u)) return r.respond({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
+      body: JSON.stringify({ address: { house_number: '4-1-21', road: 'Road No. 2', suburb: 'Gachibowli', city: 'Hyderabad', postcode: '500032' } }) });
     // Pages must start without any CDN (DEP-03): their libraries and CSS are served from the site.
     if (process.env.SMOKE_ALLOW_CDN === '1' && /cdn\.tailwindcss\.com/.test(u)) return r.continue();   // comparison runs only
     if (/cdn\.jsdelivr\.net|cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|unpkg\.com/.test(u)) { cdnHits.push(u); return r.respond({ status: 404, body: '' }); }
@@ -339,6 +364,10 @@ async function visit(browser, route, name, [vpName, viewport]) {
   // A signed-in account still waiting for an administrator's approval.
   // T2 needs a status summary; the others do not (BUG-05).
   if (name === 'task-complete') DB.tasks.forEach(t => { t.result_required = t.id === 'T2'; });
+  // The signed-in manager works from home for this visit only, so the selfie punch shows.
+  const me = DB.profiles.find(p => p.id === F.session().user.id);
+  const wasWfh = me && me.is_wfh;
+  if (name === 'attendance-selfie' && me) me.is_wfh = true;
   // Far more people than one response holds: everything that lists them must page (PERF-01).
   if (name === 'paging') {
     for (let i = 0; i < 2500; i++) DB.profiles.push({ id: `p0000000-0000-4000-8000-${String(i).padStart(12, '0')}`, full_name: `Person ${String(i).padStart(4, '0')}`,
@@ -427,6 +456,7 @@ async function visit(browser, route, name, [vpName, viewport]) {
   } catch (e) {
     result.problems.push(`navigation failed: ${String(e.message || e).split('\n')[0]}`);
   }
+  if (me) me.is_wfh = wasWfh;
   await page.close();
   return result;
 }
@@ -895,6 +925,31 @@ async function interact(page, name, result) {
     await wait(600);
     const t = await page.evaluate(() => (document.getElementById('ov-health') || {}).innerText || '');
     return /Migration 20/.test(t) && /Admin password/.test(t) && !!(await page.$('#ov-health-clean'));
+  });
+  if (name === 'attendance-selfie') await expect('a WFH selfie keeps the whole frame, clean, with the details under it', async () => {
+    await page.setViewport({ width: 1366, height: 1100 });
+    await page.browserContext().overridePermissions(ORIGIN, ['geolocation', 'camera']);
+    await page.setGeolocation({ latitude: 17.44112, longitude: 78.38915, accuracy: 30 });
+    const btn = await page.$('[data-event="LOGIN"]');
+    if (!btn) return false;
+    await btn.click();
+    await page.waitForFunction(() => !document.getElementById('sheet-shoot').disabled, { timeout: 12000 });
+    await page.waitForFunction(() => /Hyderabad/.test(document.getElementById('step-loc-txt').textContent), { timeout: 5000 });
+    const shape = await page.evaluate(() => ({ w: document.getElementById('cam-video').videoWidth, h: document.getElementById('cam-video').videoHeight }));
+    await page.click('#sheet-shoot');
+    await page.waitForFunction(() => /recorded/.test(document.getElementById('sheet-msg').textContent), { timeout: 8000 });
+    await page.screenshot({ path: path.join(OUT, 'attendance-selfie-desktop.png') });
+    // The sheet on its own, top to bottom: photo, then the details under it.
+    const card = await page.$('#sheet .sheet-card');
+    if (card) await card.screenshot({ path: path.join(OUT, 'attendance-selfie-sheet.png') });
+    return page.evaluate(shape => {
+      const c = document.getElementById('cam-canvas'), d = document.getElementById('cam-details');
+      if (d.hidden || !d.offsetParent || c.style.display !== 'block') return false;
+      const t = d.innerText;
+      const v = { videoWidth: shape.w, videoHeight: shape.h };
+      // Same shape as the camera frame (nothing cropped), and the facts are beside the photo.
+      return Math.abs(c.width / c.height - v.videoWidth / v.videoHeight) < 0.02 && /Login/.test(t) && /17\.44112, 78\.38915/.test(t) && /±30m/.test(t) && /Gachibowli, Hyderabad, 500032/.test(t);
+    }, shape);
   });
   if (name === 'aitest') await expect('an AI assessment can be generated, taken and graded', async () => {
     await page.evaluate(() => { document.getElementById('ait-role').value = 'Sales executive'; document.querySelector('#ait-length [data-v="quick"]').click(); });

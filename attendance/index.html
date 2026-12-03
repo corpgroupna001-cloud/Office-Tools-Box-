@@ -114,8 +114,16 @@
         .sheet-card h3 { margin: 0 0 4px; font-size: 18px; font-weight: 900; }
         .sheet-card .sub { margin: 0 0 15px; font-size: 12px; font-weight: 700; color: var(--ws-text-dim); }
         #cam-wrap { position: relative; border-radius: var(--ws-r-md); overflow: hidden; background: #000; aspect-ratio: 3/4; margin-bottom: 12px; }
-        #cam-video, #cam-canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        /* The whole frame, never a crop: what you see is exactly the photo that is kept. */
+        #cam-video, #cam-canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
         #cam-canvas { display: none; }
+        /* Who, when and where sit under the photo, not on it. */
+        .cam-details { margin: -2px 0 12px; padding: 10px 12px; border-radius: var(--ws-r-md); background: var(--ws-surface-2);
+                       border: 1px solid var(--ws-border); font-size: 12px; line-height: 1.55; color: var(--ws-text-2); }
+        .cam-details b { color: var(--ws-text); font-weight: 800; }
+        .cam-details .row { display: flex; gap: 8px; align-items: flex-start; }
+        .cam-details .row + .row { margin-top: 3px; }
+        .cam-details .k { flex: 0 0 64px; color: var(--ws-text-dim); font-weight: 700; }
         .step { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; margin-bottom:7px; }
         .step .dot { width:15px; height:15px; border-radius:50%; display:inline-flex; align-items:center;
                      justify-content:center; font-size:9px; flex:0 0 auto; }
@@ -415,6 +423,7 @@
                 <video id="cam-video" autoplay playsinline muted></video>
                 <canvas id="cam-canvas"></canvas>
             </div>
+            <div class="cam-details" id="cam-details" hidden></div>
             <div class="step wait" id="step-loc"><span class="dot">1</span><span id="step-loc-txt">Getting your location…</span></div>
             <div class="step wait" id="step-cam"><span class="dot">2</span><span id="step-cam-txt">Starting the camera…</span></div>
             <div class="step wait" id="step-qual"><span class="dot">3</span><span id="step-qual-txt">Checking lighting and face…</span></div>
@@ -759,7 +768,7 @@
         let myShift2 = null; // a second shift (dual), for the day's effective shift
         let myCompany = '';
         let isWfh = false;
-        let myName = '', myEmpId = '';   // the selfie stamp shows the Employee ID above the name
+        let myName = '', myEmpId = '';   // shown under the selfie, with the Employee ID
 
         // ---- Supabase client (reuse whatever the guard/presence already made) ----
         let sb = window.__WS_SB__ || window.__WS_PRESENCE_SB__ || null;
@@ -1292,6 +1301,7 @@
             if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
             el('cam-video').style.display = '';
             el('cam-canvas').style.display = 'none';
+            el('cam-details').hidden = true;
             el('sheet-msg').textContent = '';
             pendingEvent = null; fixedCoords = null; fixedAddress = null; busy = false;
             lastBrightness = null; lastFaceSeen = false;
@@ -1444,6 +1454,7 @@
             el('sheet-shoot').textContent = 'Capture';
             el('cam-video').style.display = '';
             el('cam-canvas').style.display = 'none';
+            el('cam-details').hidden = true;
             stepState('step-loc',  'wait', 'Getting your location…');
             stepState('step-cam',  'wait', 'Starting the camera…');
             stepState('step-qual', 'wait', 'Checking lighting and face…');
@@ -1482,78 +1493,31 @@
             }
         }
 
-        // Downscale, then stamp the evidence onto the image itself so the
-        // photo carries its own where and when.
+        // The details of a punch, shown under the photo. The photo itself stays
+        // clean: the same facts are recorded with the punch on the server
+        // (time from the server clock, address from its own lookup).
+        function renderDetails(at) {
+            const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const row = (k, v) => `<div class="row"><span class="k">${k}</span><span>${v}</span></div>`;
+            const when = new Intl.DateTimeFormat('en-GB', { timeZone: IST, dateStyle: 'medium', timeStyle: 'medium' }).format(at) + ' IST';
+            el('cam-details').innerHTML =
+                row('Who', `<b>${esc(myName || 'Employee')}</b>${myEmpId ? ' · ' + esc(myEmpId) : ''}`) +
+                row('Event', `<b>${esc(EVENT_TITLE[pendingEvent])}</b> · ${esc(when)}`) +
+                row('Address', fixedAddress ? esc(fixedAddress) : '<span style="color:var(--ws-text-dim)">Address not found yet</span>') +
+                row('Location', fixedCoords
+                    ? `${fixedCoords.latitude.toFixed(5)}, ${fixedCoords.longitude.toFixed(5)} · ±${Math.round(fixedCoords.accuracy_m)}m`
+                    : 'no location');
+            el('cam-details').hidden = false;
+        }
+
+        // Downscale the full camera frame - no crop and no text on it.
         function captureBlob() {
             const v = el('cam-video'), c = el('cam-canvas');
             const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
             c.width = Math.round(v.videoWidth * scale);
             c.height = Math.round(v.videoHeight * scale);
-            const ctx = c.getContext('2d');
-            ctx.drawImage(v, 0, 0, c.width, c.height);
-
-            const pad = Math.round(c.width * 0.025);
-            const fs  = Math.max(11, Math.round(c.width * 0.038));
-            const sm  = Math.round(fs * 0.86);
-            const lh  = Math.round(fs * 1.34);
-            const font = big => `${big ? '800' : '600'} ${big ? fs : sm}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-            const maxW = c.width - pad * 2;
-
-            // A street address is long and the photo is narrow, so wrap it
-            // rather than letting it run off the edge of the frame.
-            const wrapText = (text, limit) => {
-                ctx.font = font(false);
-                const words = String(text).split(/\s+/).filter(Boolean);
-                const out = [];
-                let cur = '';
-                for (const w of words) {
-                    const t = cur ? cur + ' ' + w : w;
-                    if (ctx.measureText(t).width <= maxW || !cur) { cur = t; continue; }
-                    out.push(cur); cur = w;
-                    if (out.length >= limit) { cur = ''; break; }
-                }
-                if (cur && out.length < limit) out.push(cur);
-                // Anything that did not fit gets an ellipsis, not a silent cut.
-                if (out.join(' ').split(/\s+/).filter(Boolean).length < words.length && out.length) {
-                    let last = out[out.length - 1];
-                    while (last.length > 1 && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
-                    out[out.length - 1] = last + '…';
-                }
-                return out;
-            };
-
-            const lines = [
-                ...(myEmpId ? [{ t: myEmpId, big: true }] : []),
-                { t: `${myName || 'Employee'} · ${EVENT_TITLE[pendingEvent]}`, big: true },
-                { t: new Intl.DateTimeFormat('en-GB', { timeZone: IST, dateStyle: 'medium', timeStyle: 'medium' }).format(new Date()) + ' IST', big: false },
-            ];
-            if (fixedAddress) wrapText(fixedAddress, 2).forEach(t => lines.push({ t, big: false }));
-            lines.push({
-                t: fixedCoords
-                    ? `${fixedCoords.latitude.toFixed(5)}, ${fixedCoords.longitude.toFixed(5)}  ±${Math.round(fixedCoords.accuracy_m)}m`
-                    : 'no location',
-                big: false,
-            });
-
-            const boxH = lh * lines.length + pad * 1.4;
-
-            const grad = ctx.createLinearGradient(0, c.height - boxH - pad, 0, c.height);
-            grad.addColorStop(0, 'rgba(0,0,0,0)');
-            grad.addColorStop(0.35, 'rgba(0,0,0,0.72)');
-            grad.addColorStop(1, 'rgba(0,0,0,0.86)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, c.height - boxH - pad, c.width, boxH + pad);
-
-            ctx.textBaseline = 'top';
-            lines.forEach((line, i) => {
-                const y = c.height - boxH + (i * lh) - pad * 0.1;
-                ctx.font = font(line.big);
-                ctx.fillStyle = 'rgba(0,0,0,0.85)';
-                ctx.fillText(line.t, pad + 1, y + 1);
-                ctx.fillStyle = line.big ? '#ffffff' : 'rgba(255,255,255,0.92)';
-                ctx.fillText(line.t, pad, y);
-            });
-
+            c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+            renderDetails(new Date());
             v.style.display = 'none'; c.style.display = 'block';
             return new Promise(r => c.toBlob(r, 'image/jpeg', 0.72));
         }
@@ -1607,7 +1571,7 @@
                 try {
                     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
                     el('cam-video').srcObject = camStream;
-                    el('cam-video').style.display = ''; el('cam-canvas').style.display = 'none';
+                    el('cam-video').style.display = ''; el('cam-canvas').style.display = 'none'; el('cam-details').hidden = true;
                     if (checkTimer) clearInterval(checkTimer);
                     checkTimer = setInterval(runQualityCheck, FACE_CHECK_MS);
                 } catch { /* leave the still frame up */ }

@@ -231,6 +231,36 @@ async function assessment(res, body, user, apiKey) {
   return res.status(200).json({ ...test, source: 'groq' });
 }
 
+/**
+ * Insert the graded result with the service key. 'saved', 'duplicate' (this
+ * assessment was graded before), or 'unsaved' (not configured, or the table
+ * refused it). Before supabase-ai-assessment-migration.sql there is no
+ * details column: the row is saved without it.
+ */
+async function saveResult(row) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return 'unsaved';
+  const post = body => fetch(`${url}/rest/v1/quiz_results`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(body)
+  });
+  try {
+    let r = await post(row);
+    if (r.ok) return 'saved';
+    let text = await r.text();
+    if (r.status === 409 || /23505|duplicate key/.test(text)) return 'duplicate';
+    if (/details|PGRST204|42703/.test(text)) {
+      const { details, ...plain } = row;
+      r = await post(plain);
+      if (r.ok) return 'saved';
+      text = await r.text();
+    }
+    console.error('[aitest] result not saved', r.status, text.slice(0, 200));
+  } catch (e) { console.error('[aitest] result not saved', e && e.message); }
+  return 'unsaved';
+}
+
 async function grade(res, body, user, apiKey) {
   const sealed = A.unseal(body.token, assessmentSecret(apiKey));
   if (!sealed || sealed.v !== 1) return res.status(400).json({ error: 'bad_token', message: 'This assessment could not be verified. Please start a new one.' });
@@ -248,11 +278,22 @@ async function grade(res, body, user, apiKey) {
   // The scores stand without the AI: a report that failed is left out, not invented.
   const writing = got.value ? got.value.writing : null;
   const pct = A.overall(scored.pct, writing ? writing.score : 0, hasWriting && !!writing);
+  const band = A.band(pct);
+
+  // Saved here, by the server, before the answers are revealed: the admin
+  // console's results are scores the server worked out, and an assessment
+  // that was already graded is refused (its id is unique in the table).
+  const row = A.resultRow(sealed, user, { scored, writing, report: got.value ? got.value.report : null, overall: pct, band }, body);
+  const saved = await saveResult(row);
+  if (saved === 'duplicate') {
+    return res.status(409).json({ error: 'already_graded', message: 'This assessment was already submitted. Your result is in your past assessments.' });
+  }
   return res.status(200).json({
+    saved: saved === 'saved',
     setup: sealed.setup,
     sections: scored.sections,
     right: scored.right, total: scored.total, mcqPct: scored.pct,
-    writing, overall: pct, band: A.band(pct),
+    writing, overall: pct, band,
     report: got.value ? got.value.report : null,
     review: scored.review,
     task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null,

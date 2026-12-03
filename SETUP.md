@@ -484,12 +484,15 @@ because a CDN is unreachable is a worse failure than an unverified photo —
 the admin review queue shows which punches were not checked, alongside the
 measured brightness.
 
-### 8.8 The photo carries its own evidence
+### 8.8 A clean photo, with the evidence beside it
 
-Before upload, the image is stamped with a footer showing the employee's
-name and event, the IST timestamp, and the latitude/longitude with accuracy.
-The location is therefore visible **in the picture**, not only in the
-database — which is what makes a screenshot of it worth anything.
+The selfie is stored as taken: the whole camera frame, uncropped, with
+nothing drawn on it. Who, the event, the IST time, the address and the
+latitude/longitude with accuracy are shown **under** the photo - to the
+employee right after capture, and to admins on each card in Admin → Selfies.
+They come from the punch record, not the picture: the time is the server's
+clock and the address is the server's own lookup, so neither can be typed in
+by the browser. (Photos taken before this change still carry the old stamp.)
 
 ### 8.9 Retention (1GB free tier)
 

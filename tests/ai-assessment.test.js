@@ -10,7 +10,10 @@ const ME = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const TOKENS = { 'tok-me': ME, 'tok-other': OTHER };
 
-Object.assign(process.env, { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', GROQ_API_KEY: 'groq-test', ASSESSMENT_SECRET: 'secret-test' });
+Object.assign(process.env, { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GROQ_API_KEY: 'groq-test', ASSESSMENT_SECRET: 'secret-test' });
+
+// quiz_results as the server sees it: the unique index on details->>'jti'.
+let saved = [];
 
 // Groq: each section prompt gets questions whose correct option is always index 1.
 let groqCalls = 0;
@@ -19,7 +22,14 @@ global.fetch = async (url, init = {}) => {
   const u = new URL(String(url));
   if (u.pathname === '/auth/v1/user') {
     const id = TOKENS[String(init.headers.Authorization || init.headers.authorization || '').replace('Bearer ', '')];
-    return id ? new Response(JSON.stringify({ id, email: 'me@nova.test' })) : new Response('{}', { status: 401 });
+    return id ? new Response(JSON.stringify({ id, email: 'me@nova.test', user_metadata: { full_name: 'Maya Manager' } })) : new Response('{}', { status: 401 });
+  }
+  if (u.pathname === '/rest/v1/profiles') return new Response(JSON.stringify([{ status: 'active' }]));
+  if (u.pathname === '/rest/v1/quiz_results' && init.method === 'POST') {
+    const row = JSON.parse(init.body);
+    if (saved.some(r => r.details.jti === row.details.jti)) return new Response('{"code":"23505","message":"duplicate key value violates unique constraint"}', { status: 409 });
+    saved.push(row);
+    return new Response(null, { status: 201 });
   }
   if (u.hostname === 'api.groq.com' && u.pathname.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'llama-3.3-70b-versatile' }] }));
   if (u.hostname === 'api.groq.com') {
@@ -126,7 +136,8 @@ test('grade: the server scores, marks the writing and reveals the answers', asyn
   gradeReply = { writing: { score: 8, feedback: 'Clear and specific.', strengths: ['Apology'], improvements: ['Shorter'] },
     report: { headline: 'Solid all-rounder', summary: 'Good aptitude.', strengths: ['Numbers'], focus: ['Reasoning'], plan: ['Practice'] } };
   const choices = t.questions.map((q, i) => (i < 10 ? 1 : 0)); // 10 of 15 right
-  const r = await call({ mode: 'grade', token: t.token, choices, answer: 'Dear customer, I am sorry...' });
+  saved = [];
+  const r = await call({ mode: 'grade', token: t.token, choices, answer: 'Dear customer, I am sorry...', time_sec: 999999, away: 2, auto: false });
   assert.equal(r.code, 200);
   assert.equal(r.body.right, 10);
   assert.equal(r.body.mcqPct, 67);
@@ -135,6 +146,26 @@ test('grade: the server scores, marks the writing and reveals the answers', asyn
   assert.equal(r.body.review[0].correct, 1);
   assert.equal(r.body.review[0].ex, 'Because.');
   assert.deepEqual(r.body.task.rubric, ['Apologises', 'Gives a concrete fix', 'Professional tone']);
+
+  // Saved by the server, with the scores it worked out.
+  assert.equal(r.body.saved, true);
+  assert.equal(saved.length, 1);
+  const row = saved[0];
+  assert.equal(row.user_id, ME);
+  assert.equal(row.category, 'ai-assessment');
+  assert.equal(row.full_name, 'Maya Manager');
+  assert.deepEqual([row.score, row.total, row.accuracy], [10, 15, r.body.overall]);
+  assert.equal(row.violations, 2);
+  assert.ok(row.time_sec < 60, 'time taken is capped at the time since the test was issued');
+  assert.equal(row.details.sections.length, 5);
+  assert.equal(row.details.writing.score, 8);
+  assert.equal(row.details.band, r.body.band.key);
+  assert.ok(row.details.jti);
+
+  // The answers are out now: the same test cannot be graded again.
+  const again = await call({ mode: 'grade', token: t.token, choices: t.questions.map(() => 1), answer: 'x' });
+  assert.equal(again.code, 409);
+  assert.equal(saved.length, 1);
 });
 
 test('grade: someone else\'s token, an altered one and a failed report are handled', async () => {

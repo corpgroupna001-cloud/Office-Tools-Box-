@@ -18,7 +18,7 @@ const BASE = [
   'supabase-company-email-migration.sql', 'supabase-avatar-migration.sql', 'supabase-presence-migration.sql',
   'supabase-email-change-migration.sql', 'supabase-pending-signups-migration.sql',
   'supabase-chat-migration.sql', 'supabase-chat-files-migration.sql', 'supabase-message-update-migration.sql',
-  'supabase-reactions-migration.sql', 'supabase-push-migration.sql', 'supabase-quiz-migration.sql',
+  'supabase-reactions-migration.sql', 'supabase-push-migration.sql', 'supabase-quiz-migration.sql', 'supabase-ai-assessment-migration.sql',
   'supabase-recordings-migration.sql', 'supabase-wfh-camera-migration.sql', 'supabase-wfh-3clip-migration.sql',
   'supabase-wfh-deviceinfo-migration.sql', 'supabase-wfh-devices-migration.sql', 'supabase-wfh-qc-migration.sql',
   'supabase-attendance-migration.sql', 'supabase-attendance-direction-migration.sql',

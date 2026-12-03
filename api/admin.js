@@ -425,9 +425,31 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ results });
     }
 
+    if (action === 'ai_assessments') {
+      // AI skills assessment results (/aitest). The server saved each one when
+      // it graded it (api/quiz.js), so the scores are its own, not the browser's.
+      const [r, pr] = await Promise.all([
+        restGet(`quiz_results?category=eq.ai-assessment&select=*&order=created_at.desc&limit=2000`),
+        restGet(`profiles?select=id,employee_id,full_name,email,company,department,job_title&limit=10000`),
+      ]);
+      if (!r.ok) {
+        const detail = (await r.text()).slice(0, 300);
+        if (/quiz_results/.test(detail) && /does not exist|PGRST205|42P01/.test(detail)) return res.status(200).json({ results: [], missing: 'quiz_results' });
+        return res.status(502).json({ error: 'AI assessment results fetch failed', detail });
+      }
+      const people = new Map((pr.ok ? await pr.json() : []).map(p => [p.id, p]));
+      const results = (await r.json()).map(x => {
+        const p = people.get(x.user_id) || {};
+        return { ...x, employee_id: p.employee_id || null, full_name: p.full_name || x.full_name, email: p.email || x.email,
+                 company: p.company || null, department: p.department || null, job_title: p.job_title || null };
+      });
+      return res.status(200).json({ results });
+    }
+
     if (action === 'quiz_results') {
       // Fetch quiz_results. If the table doesn't exist yet, fall back to test_results marked as MCQ Quiz.
-      let r = await fetch(`${SUPABASE_URL}/rest/v1/quiz_results?select=*&order=created_at.desc&limit=2000`, {
+      // AI skills assessments share the table but have their own tab (ai_assessments).
+      let r = await fetch(`${SUPABASE_URL}/rest/v1/quiz_results?select=*&category=neq.ai-assessment&order=created_at.desc&limit=2000`, {
         headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }
       });
       const ids = await employeeIdsById(restGet);
@@ -480,7 +502,7 @@ module.exports = async function handler(req, res) {
           headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }
         }),
         // quiz_results may not exist yet — best-effort fetch, ignore errors
-        fetch(`${SUPABASE_URL}/rest/v1/quiz_results?select=user_id,score,total,accuracy,violations,created_at&limit=10000`, {
+        fetch(`${SUPABASE_URL}/rest/v1/quiz_results?select=user_id,category,score,total,accuracy,violations,created_at&limit=10000`, {
           headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` }
         })
       ]);
@@ -510,7 +532,14 @@ module.exports = async function handler(req, res) {
           accuracy: r.accuracy, violations: 0, created_at: r.created_at
         }));
       }
-      const quizStats = {};
+      const quizStats = {}, aiStats = {};
+      quizRows.filter(r => r.category === 'ai-assessment').forEach(r => {
+        const s = aiStats[r.user_id] || { ai_attempts: 0, best_ai_pct: 0 };
+        s.ai_attempts++;
+        if ((r.accuracy || 0) > s.best_ai_pct) s.best_ai_pct = r.accuracy || 0;
+        aiStats[r.user_id] = s;
+      });
+      quizRows = quizRows.filter(r => r.category !== 'ai-assessment');
       quizRows.forEach(r => {
         const s = quizStats[r.user_id] || { quiz_attempts: 0, best_quiz_score: 0, quiz_violations: 0 };
         s.quiz_attempts++;
@@ -526,7 +555,9 @@ module.exports = async function handler(req, res) {
         last_test_at: stats[p.id]?.last_test_at || null,
         quiz_attempts: quizStats[p.id]?.quiz_attempts || 0,
         best_quiz_score: quizStats[p.id]?.best_quiz_score || 0,
-        quiz_violations: quizStats[p.id]?.quiz_violations || 0
+        quiz_violations: quizStats[p.id]?.quiz_violations || 0,
+        ai_attempts: aiStats[p.id]?.ai_attempts || 0,
+        best_ai_pct: aiStats[p.id]?.best_ai_pct || 0
       }));
       return res.status(200).json({ employees });
     }
@@ -3258,6 +3289,7 @@ module.exports = async function handler(req, res) {
               latitude: l.latitude,
               longitude: l.longitude,
               accuracy_m: l.accuracy_m,
+              location_address: l.location_address || null,
               map_url: (l.latitude != null && l.longitude != null)
                 ? `https://www.google.com/maps?q=${l.latitude},${l.longitude}` : null,
               review_status: l.review_status || 'pending',
