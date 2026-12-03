@@ -81,6 +81,7 @@
             { key: 'signature',  title: 'Email Signature',    href: '/signature/',  icon: 'pen' },
             { key: 'typing',     title: 'Typing assessment',  href: '/typingtest/', icon: 'keyboard' },
             { key: 'quiz',       title: 'Knowledge assessments', href: '/mcqquiz/', icon: 'quiz' },
+            { key: 'aitest',     title: 'AI skills assessment', href: '/aitest/', icon: 'sparkle' },
         ]},
         // The admin console keeps its own password gate; it is only listed for
         // people whose workspace role is admin.
@@ -119,6 +120,7 @@
     // WorkSuite's own wallpapers (ui/b24.css draws them). "live" ones also
     // animate on a canvas (ui/live-wallpaper.js, loaded only when chosen).
     var WALLPAPERS = [
+        { key: 'canvas',   title: 'Canvas' },
         { key: 'prism',    title: 'Prism' },
         { key: 'northern', title: 'Northern lights', live: true },
         { key: 'starfall', title: 'Starfall', live: true },
@@ -168,7 +170,7 @@
         if (p.indexOf('/crm/settings') === 0) return 'crm-settings';
         if (p.indexOf('/employees/structure') === 0) return 'structure';
         var first = p.split('/')[1];
-        var map = { chat: 'chat', messenger: 'chat', recordings: 'recordings', signature: 'signature', typingtest: 'typing', mcqquiz: 'quiz',
+        var map = { chat: 'chat', messenger: 'chat', recordings: 'recordings', signature: 'signature', typingtest: 'typing', mcqquiz: 'quiz', aitest: 'aitest',
                     crm: 'crm', contacts: 'contacts', companies: 'companies', leads: 'leads', deals: 'deals', boards: 'boards', projects: 'projects', tasks: 'tasks',
                     documents: 'documents', calendar: 'calendar', employees: 'employees', invoices: 'invoices', admin: 'admin', 'wsm-admin': 'admin' };
         return map[first] || '';
@@ -219,8 +221,8 @@
                     state.menu = normaliseMenu(row.value); store(MENU_KEY, state.menu); renderMenu();
                 }
                 if (row.key === 'theme' && row.value && row.value.wallpaper) {
-                    var synced = fromOldDefault(row.value.wallpaper, row.value.v === 2 ? '2' : null);
-                    if (row.value.v === 2) store(WALL_PICKED_KEY, '2');
+                    var synced = fromOldDefault(row.value.wallpaper, row.value.v === 3 ? '3' : null);
+                    if (row.value.v === 3) store(WALL_PICKED_KEY, '3');
                     if (synced !== currentWallpaper()) applyWallpaper(synced, false);
                 }
                 // The brightness follows the person to every browser, like the wallpaper.
@@ -230,14 +232,35 @@
     }
 
     // ----- wallpaper -----
-    // 'azure' was the default before the glass redesign, and was stored even
-    // when nobody chose it. Until someone picks a wallpaper themselves
-    // (WALL_PICKED_KEY), a stored or synced 'azure' means the new default.
+    // 'azure' (before the glass redesign) and 'prism' (the glass default) were
+    // stored even when nobody chose them. Canvas is the default now: until
+    // someone picks a wallpaper in this design (WALL_PICKED_KEY '3'), a stored
+    // or synced 'azure' or 'prism' means Canvas. Any other pick is kept.
     var WALL_PICKED_KEY = 'ws-wall-v';
-    function fromOldDefault(w, picked) { return w === 'azure' && picked !== '2' ? 'prism' : w; }
+    function fromOldDefault(w, picked) { return (w === 'azure' || w === 'prism') && picked !== '3' ? 'canvas' : w; }
     function currentWallpaper() {
         var w = fromOldDefault(load(WALL_KEY), load(WALL_PICKED_KEY));
-        return WALLPAPERS.some(function (x) { return x.key === w; }) ? w : 'prism';
+        return WALLPAPERS.some(function (x) { return x.key === w; }) ? w : 'canvas';
+    }
+    // ----- motion: Motion (ui/vendor/motion.js) and the effects that use it -----
+    // Not loaded at all for people who ask for reduced motion. Until it runs,
+    // the work area waits invisible (ws-fx-enter, at most 1.2s: ui/canvas.css).
+    function loadFx() {
+        if (state.fxRequested) return;
+        state.fxRequested = true;
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        document.body.classList.add('ws-fx-enter');
+        var done = function () { document.body.classList.remove('ws-fx-enter'); };
+        var lib = document.createElement('script');
+        lib.src = '/ui/vendor/motion.js';
+        lib.onload = function () {
+            var fx = document.createElement('script');
+            fx.src = '/ui/motion-fx.js';
+            fx.onerror = done;
+            document.head.appendChild(fx);
+        };
+        lib.onerror = done;
+        document.head.appendChild(lib);
     }
     var liveLoading = null;
     function startLive(key) {
@@ -255,8 +278,8 @@
         store(WALL_KEY, key);
         if (document.body) startLive(key);
         if (persist !== false) {
-            store(WALL_PICKED_KEY, '2');
-            saveSetting('theme', { wallpaper: key, mode: window.WSTheme ? WSTheme.current() : 'light', v: 2 });
+            store(WALL_PICKED_KEY, '3');
+            saveSetting('theme', { wallpaper: key, mode: window.WSTheme ? WSTheme.current() : 'light', v: 3 });
         }
     }
 
@@ -328,14 +351,15 @@
             css.href = '/ui/b24.css';
             document.head.appendChild(css);
         }
-        // ui/glass.css is the visual layer and has to come after everything else.
-        if (!document.querySelector('link[href$="/ui/glass.css"]')) {
+        // ui/canvas.css is the visual layer and has to come after everything else.
+        if (!document.querySelector('link[href$="/ui/canvas.css"]')) {
             var glass = document.createElement('link');
             glass.rel = 'stylesheet';
-            glass.href = '/ui/glass.css';
+            glass.href = '/ui/canvas.css';
             document.head.appendChild(glass);
         }
         applyWallpaper(currentWallpaper(), false);
+        loadFx();
         state.menu = normaliseMenu(load(MENU_KEY, true));
 
         var nav = opts.nav || NAV;
@@ -937,7 +961,7 @@
             if (m && window.WSTheme) {
                 WSTheme.set(m.dataset.mode);
                 bd.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('primary', b === m); });
-                saveSetting('theme', { wallpaper: currentWallpaper(), mode: m.dataset.mode, v: load(WALL_PICKED_KEY) === '2' ? 2 : 1 });
+                saveSetting('theme', { wallpaper: currentWallpaper(), mode: m.dataset.mode, v: load(WALL_PICKED_KEY) === '3' ? 3 : 1 });
             }
         });
         (bd.querySelector('.ws-theme-card.on') || bd.querySelector('.ws-theme-card')).focus();

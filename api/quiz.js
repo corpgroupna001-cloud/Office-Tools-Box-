@@ -1,6 +1,13 @@
-// AI quiz generator — POST { topic, difficulty } -> { questions: [...] }
-// Generates 10 fresh multiple-choice questions on any topic via Groq.
+// AI quiz generator and the AI skills assessment (one function: the Hobby
+// plan allows 12, see README).
+//   POST { topic, difficulty }               -> { questions: [...] }  10 fresh MCQs (/mcqquiz)
+//   POST { mode: 'assessment', role, level, length, focus }
+//        -> a five-section test and a written task, answers sealed   (/aitest)
+//   POST { mode: 'grade', token, choices, answer }
+//        -> section scores, the marked written answer and an AI report
+// The assessment logic lives in lib/ai-assessment.js.
 const { readJson, sessionUser } = require('../lib/request-auth');
+const A = require('../lib/ai-assessment');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -9,7 +16,8 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   // Signed-in employees only: the Groq key is ours and has a quota.
-  if (!(await sessionUser(req))) return res.status(401).json({ error: 'not_signed_in', message: 'Sign in to use AI generation.' });
+  const user = await sessionUser(req);
+  if (!user) return res.status(401).json({ error: 'not_signed_in', message: 'Sign in to use AI generation.' });
 
   const apiKey = process.env.GROQ_API_KEY || process.env.GROQ_API || process.env.GROQ_KEY;
   if (!apiKey) {
@@ -21,6 +29,12 @@ module.exports = async function handler(req, res) {
 
   const body = readJson(req);
   if (!body) return res.status(400).json({ error: 'Invalid JSON' });
+  if (body.mode === 'assessment') return assessment(res, body, user, apiKey);
+  if (body.mode === 'grade') return grade(res, body, user, apiKey);
+  return quiz(res, body, apiKey);
+};
+
+async function quiz(res, body, apiKey) {
   const topic = String(body.topic || 'general knowledge').slice(0, 200).trim() || 'general knowledge';
   const requested = String(body.difficulty || 'mixed').toLowerCase();
   const difficulty = ['easy', 'medium', 'hard', 'mixed'].includes(requested) ? requested : 'mixed';
@@ -137,7 +151,113 @@ Random seed for variety: ${Math.random().toString(36).slice(2, 10)}`;
     message: 'The AI could not generate a quiz. Please refresh and try again.',
     attempts
   });
-};
+}
+
+/* ------------------------------------------------------- AI assessment */
+// The key that seals the answers. ASSESSMENT_SECRET when set; otherwise a
+// server-only secret that is always there, so the feature needs no new setup.
+function assessmentSecret(apiKey) {
+  return process.env.ASSESSMENT_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || apiKey;
+}
+
+/**
+ * Ask Groq for JSON, trying the live models in order until `accept` returns
+ * a value. Returns { value, model } or { value: null, attempts }.
+ */
+async function askJson(apiKey, models, { system, user, maxTokens, temperature, accept }) {
+  const attempts = [];
+  for (const model of models) {
+    for (const cfg of [{ rf: true, temp: temperature }, { rf: false, temp: Math.max(0.3, temperature - 0.25) }]) {
+      try {
+        const reqBody = {
+          model, temperature: cfg.temp, max_tokens: maxTokens,
+          messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
+        };
+        if (cfg.rf) reqBody.response_format = { type: 'json_object' };
+        if (/gpt-oss/.test(model)) reqBody.reasoning_effort = 'low';
+        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqBody)
+        });
+        if (!r.ok) {
+          const errText = (await r.text()).slice(0, 200);
+          attempts.push({ model, error: `HTTP ${r.status}: ${errText}` });
+          if (r.status === 400 && cfg.rf && /json/i.test(errText)) continue;
+          break;
+        }
+        const data = await r.json();
+        let text = String(data?.choices?.[0]?.message?.content || '').trim()
+          .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+        const m = text.match(/\{[\s\S]*\}/);
+        if (m) text = m[0];
+        const value = accept(JSON.parse(text));
+        if (value) return { value, model };
+        attempts.push({ model, error: 'unusable output' });
+        break;
+      } catch (e) {
+        attempts.push({ model, error: e.message || 'unknown error' });
+        break;
+      }
+    }
+  }
+  return { value: null, attempts };
+}
+
+async function assessment(res, body, user, apiKey) {
+  const setup = A.normaliseSetup(body);
+  const need = A.LENGTHS[setup.length].perSection;
+  const models = await resolveGroqModels(apiKey);
+  // Every section at once: one long request would be slower and fail whole.
+  const [sections, writing] = await Promise.all([
+    Promise.all(A.SECTIONS.map(async s => {
+      const got = await askJson(apiKey, models, {
+        system: A.SYSTEM_PROMPT, user: A.sectionPrompt(s, setup), maxTokens: 900 + need * 450, temperature: 0.7,
+        accept: p => { const q = A.validQuestions(p, s.key); return q.length >= Math.min(need, 2) ? q.slice(0, need) : null; }
+      });
+      return { key: s.key, name: s.name, questions: got.value || [], attempts: got.attempts };
+    })),
+    askJson(apiKey, models, { system: A.SYSTEM_PROMPT, user: A.writingPrompt(setup), maxTokens: 1200, temperature: 0.8, accept: A.validWriting }),
+  ]);
+  const usable = sections.filter(s => s.questions.length);
+  if (usable.length < 3) {
+    return res.status(502).json({
+      error: 'AI service failed',
+      message: 'The AI could not build your assessment right now. Please try again in a moment.',
+      attempts: sections.flatMap(s => s.attempts || [])
+    });
+  }
+  const test = A.packTest(setup, usable.map(({ key, name, questions }) => ({ key, name, questions })), writing.value, user.id, assessmentSecret(apiKey));
+  return res.status(200).json({ ...test, source: 'groq' });
+}
+
+async function grade(res, body, user, apiKey) {
+  const sealed = A.unseal(body.token, assessmentSecret(apiKey));
+  if (!sealed || sealed.v !== 1) return res.status(400).json({ error: 'bad_token', message: 'This assessment could not be verified. Please start a new one.' });
+  if (sealed.uid !== user.id) return res.status(403).json({ error: 'not_yours', message: 'This assessment belongs to another account.' });
+  if (Date.now() > sealed.exp) return res.status(410).json({ error: 'expired', message: 'This assessment has expired. Please start a new one.' });
+
+  const scored = A.scoreChoices(sealed, body.choices);
+  const answer = String(body.answer || '').replace(/\r\n/g, '\n').slice(0, 6000).trim();
+  const hasWriting = !!sealed.writing;
+  const models = await resolveGroqModels(apiKey);
+  const got = await askJson(apiKey, models, {
+    system: A.GRADE_SYSTEM, user: A.gradePrompt(sealed, scored, answer), maxTokens: 1800, temperature: 0.3,
+    accept: p => A.validGrade(p, hasWriting, answer)
+  });
+  // The scores stand without the AI: a report that failed is left out, not invented.
+  const writing = got.value ? got.value.writing : null;
+  const pct = A.overall(scored.pct, writing ? writing.score : 0, hasWriting && !!writing);
+  return res.status(200).json({
+    setup: sealed.setup,
+    sections: scored.sections,
+    right: scored.right, total: scored.total, mcqPct: scored.pct,
+    writing, overall: pct, band: A.band(pct),
+    report: got.value ? got.value.report : null,
+    review: scored.review,
+    task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null,
+  });
+}
 
 // ---------- Live model discovery (same as api/groq.js) ----------
 const GROQ_PREFERRED = [

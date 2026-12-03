@@ -27,6 +27,7 @@ const VENDOR = {
   'ui/vendor/chart.umd.js': ['chart.js', 'dist/chart.umd.js'],
   'ui/vendor/html2canvas.min.js': ['html2canvas', 'dist/html2canvas.min.js'],
   'ui/vendor/confetti.browser.js': ['canvas-confetti', 'dist/confetti.browser.js'],
+  'ui/vendor/motion.js': ['motion', 'dist/motion.js'],   // Motion (formerly Framer Motion), vanilla build: window.Motion
 };
 
 function vendored(name, file) {

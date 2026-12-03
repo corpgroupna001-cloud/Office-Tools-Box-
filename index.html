@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="/ui/corporate.css">
     <link rel="stylesheet" href="/ui/b24.css">
     <link rel="stylesheet" href="/ui/tailwind.css"><!-- prebuilt Tailwind (npm run build), last like the Play CDN's style was -->
-    <link rel="stylesheet" href="/ui/glass.css"><!-- the glass visual layer: always the last stylesheet -->
+    <link rel="stylesheet" href="/ui/canvas.css"><!-- the Canvas visual layer: always the last stylesheet -->
 </head>
 <body data-ws-page="home" class="ws-app ws-corporate ws-b24">
 
@@ -46,7 +46,12 @@
         <div class="ws-auth-layout" data-ws="panel">
             <aside class="ws-auth-brand">
                 <a href="/" class="ws-auth-wordmark"><span class="ic ic-shield"></span>WorkSuite</a>
-                <div><p class="ws-eyebrow">Employee services</p><h2>Employee<br>workspace</h2><p>Attendance, team communication and everyday work tools.</p></div>
+                <div><p class="ws-eyebrow">Employee services</p><h2>Employee<br>workspace</h2><p>Attendance, team communication and everyday work tools.</p>
+                    <ul class="ws-auth-points">
+                        <li><span class="ic ic-attend" aria-hidden="true"></span>Attendance, leave and shifts</li>
+                        <li><span class="ic ic-chat" aria-hidden="true"></span>Messenger, calls and calendar</li>
+                        <li><span class="ic ic-tasks" aria-hidden="true"></span>Tasks, CRM and documents</li>
+                    </ul></div>
                 <span class="ws-auth-caption">Company employee portal</span>
             </aside>
             <section class="ws-auth-form" aria-label="Sign in or create an account">

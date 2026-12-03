@@ -44,7 +44,7 @@ const PAGES = [
   ['/quotes', 'quotes'], ['/quotes?id=Q1', 'quote-record'], ['/crm/forecast', 'forecast'],
   ['/crm/settings?section=lost', 'crm-lost-reasons'], ['/crm/settings?section=forms', 'crm-web-forms'], ['/form?f=smoke0000000000000000000000000001', 'web-form'],
   ['/chat', 'messenger'], [`/call?id=${F.CALL}`, 'call'], ['/attendance', 'attendance'],
-  ['/wsm-admin', 'admin'], ['/wsm-admin?gate=1', 'admin-gate'], ['/wsm-admin/employees', 'admin-employees'], ['/wsm-admin?tab=attendance', 'admin-legacy-tab'], ['/wsm-admin/leave', 'admin-leave'], ['/wsm-admin/attendance', 'admin-deliveries'], ['/crm', 'themes'], ['/crm', 'dialogs'], ['/crm', 'paging'], ['/tasks', 'task-complete'], ['/crm', 'notif-settings'], ['/typingtest', 'typing'], ['/mcqquiz', 'quiz'], ['/signature', 'signature'], ['/recordings', 'recordings'],
+  ['/wsm-admin', 'admin'], ['/wsm-admin?gate=1', 'admin-gate'], ['/wsm-admin/employees', 'admin-employees'], ['/wsm-admin?tab=attendance', 'admin-legacy-tab'], ['/wsm-admin/leave', 'admin-leave'], ['/wsm-admin/attendance', 'admin-deliveries'], ['/crm', 'themes'], ['/crm', 'dialogs'], ['/crm', 'paging'], ['/tasks', 'task-complete'], ['/crm', 'notif-settings'], ['/typingtest', 'typing'], ['/mcqquiz', 'quiz'], ['/aitest', 'aitest'], ['/signature', 'signature'], ['/recordings', 'recordings'],
 ];
 const CRM_PAGES = new Set(['crm', 'crm-settings', 'companies', 'contacts', 'contact-record', 'leads', 'leads-list', 'lead-record', 'lead-imported', 'deals', 'deals-list', 'deal-record', 'deal-imported', 'boards', 'board', 'projects',
   'project-record', 'tasks', 'task-record', 'task-new', 'task-people', 'documents', 'document-record', 'calendar', 'calendar-day', 'calendar-week', 'calendar-month', 'calendar-schedule', 'employees', 'employees-tiles', 'org-chart', 'employee-record', 'invoices', 'invoice-record', 'quotes', 'quote-record', 'forecast', 'crm-lost-reasons', 'crm-web-forms']);
@@ -244,6 +244,31 @@ function adminApi(req, res) {
     send(res, 200, base);
   });
 }
+const AI = require('../../lib/ai-assessment');
+async function aiQuiz(req, res) {
+  const body = await readBody(req) || {};
+  const secret = 'smoke-assessment-secret';
+  if (body.mode === 'assessment') {
+    const setup = AI.normaliseSetup(body);
+    const n = AI.LENGTHS[setup.length].perSection;
+    const sections = AI.SECTIONS.map(s => ({ key: s.key, name: s.name, questions: Array.from({ length: n }, (_, i) => ({
+      section: s.key, q: `${s.name}: sample question ${i + 1} for a ${setup.role}?`, options: ['First option', 'Second option', 'Third option', 'Fourth option'],
+      correct: i % 4, ex: `Option ${'ABCD'[i % 4]} is right because the fixture says so.`, skill: 'fixture' })) }));
+    const writing = { title: 'Reply to a delayed order', scenario: 'A customer has waited ten days for an order promised in five.', ask: 'Write the email you would send them.', rubric: ['Apologises sincerely', 'Gives a concrete fix and date', 'Professional tone'] };
+    return send(res, 200, { ...AI.packTest(setup, sections, writing, F.session().user.id, secret), source: 'fixture' });
+  }
+  if (body.mode === 'grade') {
+    const sealed = AI.unseal(body.token, secret);
+    if (!sealed) return send(res, 400, { error: 'bad_token', message: 'This assessment could not be verified.' });
+    const scored = AI.scoreChoices(sealed, body.choices);
+    const writing = { score: 7, feedback: 'Clear apology and a concrete next step.', strengths: ['Owns the delay'], improvements: ['Give an exact delivery date'] };
+    const overall = AI.overall(scored.pct, writing.score, true);
+    return send(res, 200, { setup: sealed.setup, sections: scored.sections, right: scored.right, total: scored.total, mcqPct: scored.pct, writing, overall, band: AI.band(overall),
+      report: { headline: 'A capable all-rounder with room to grow', summary: 'Strong reasoning and communication; aptitude is the area to practise.', strengths: ['Reasoning'], focus: ['Aptitude'], plan: ['Ten aptitude questions a day'] },
+      review: scored.review, task: { title: sealed.writing.title, rubric: sealed.writing.rubric } });
+  }
+  return send(res, 200, { questions: [] });
+}
 function serveStatic(req, res, url) {
   let p = decodeURIComponent(url.pathname);
   if (p === '/api/config') return send(res, 200, { supabaseUrl: `${ORIGIN}/sb`, supabaseAnonKey: 'smoke-anon-key' });
@@ -255,6 +280,9 @@ function serveStatic(req, res, url) {
   // The typing test's AI passage (/api/groq calls Groq in production): a fixed one here.
   if (p === '/api/groq') return send(res, 200, { passage: 'Every small step forward builds the habit that carries a team through the busy season.', tip: 'Keep your wrists relaxed.',
     source: 'fixture', theme: 'teamwork', themeLabel: 'Teamwork', category: 'motivation', person: null, level: 'steady', wordCount: 16, duration: 60 });
+  // The AI skills assessment (/api/quiz calls Groq in production): a fixed test, built and
+  // scored by the real lib/ai-assessment.js so the page meets the true response shapes.
+  if (p === '/api/quiz' && req.method === 'POST') return aiQuiz(req, res);
   if (p.startsWith('/api/')) return send(res, 404, { error: 'not available in the smoke test' });
   if (p === '/messenger' || p === '/messenger/') p = '/chat/';
   if (p === '/admin' || p.startsWith('/admin/') && !p.endsWith('.js') && !p.endsWith('.css')) p = '/wsm-admin';
@@ -867,6 +895,40 @@ async function interact(page, name, result) {
     await wait(600);
     const t = await page.evaluate(() => (document.getElementById('ov-health') || {}).innerText || '');
     return /Migration 20/.test(t) && /Admin password/.test(t) && !!(await page.$('#ov-health-clean'));
+  });
+  if (name === 'aitest') await expect('an AI assessment can be generated, taken and graded', async () => {
+    await page.evaluate(() => { document.getElementById('ait-role').value = 'Sales executive'; document.querySelector('#ait-length [data-v="quick"]').click(); });
+    await page.click('#ait-start');
+    await page.waitForSelector('#v-test:not([hidden]) .ait-opt', { timeout: 8000 });
+    if (await page.evaluate(() => document.querySelectorAll('#ait-navgrid .ait-dot').length) !== 15) return false;
+    await page.keyboard.press('b'); await wait(500);
+    await page.screenshot({ path: path.join(OUT, 'aitest-question-desktop.png') });
+    await page.keyboard.press('a');
+    // The fixture's answer to question i of each three-question section is option i.
+    for (let i = 0; i < 15; i++) { await page.keyboard.press('abcd'[i % 3]); await page.keyboard.press('ArrowRight'); await wait(60); }
+    await page.waitForSelector('#ait-write:not([hidden])', { timeout: 3000 });
+    await page.type('#ait-answer', 'Dear customer, I am sorry your order is late. It ships today and arrives on Friday.');
+    await page.click('#ait-submit'); await wait(400);
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#ws-dialog-overlay button')].find(x => /Submit/.test(x.textContent)); if (b) b.click(); });
+    await page.waitForSelector('#v-report:not([hidden]) .ait-score', { timeout: 8000 });
+    await wait(1500);
+    await page.screenshot({ path: path.join(OUT, 'aitest-report-desktop.png'), fullPage: true });
+    const t = await page.evaluate(() => document.getElementById('v-report').innerText);
+    return /15\/15/.test(t) && /Answer review/.test(t) && /7\/10/.test(t);
+  });
+  if (name === 'signin') await expect('the sign-up form scrolls to its button on a short screen', async () => {
+    await page.setViewport({ width: 1280, height: 620 });
+    // The sign-in visit leaves its "Verified" dialog open; close it first.
+    await page.evaluate(() => { const f = document.getElementById('feedback-modal'); if (f) { f.classList.add('hidden'); f.classList.remove('flex'); } document.querySelector('[data-tab="signup"]').click(); }); await wait(300);
+    const r = await page.evaluate(() => {
+      const m = document.getElementById('auth-modal'); m.scrollTop = m.scrollHeight;
+      const b = [...document.querySelectorAll('#auth-modal form button[type="submit"]')].find(x => x.offsetParent);
+      const box = b.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return box.bottom <= innerHeight && box.top >= 0 && !!hit && b.contains(hit);
+    });
+    await page.screenshot({ path: path.join(OUT, 'signup-short-desktop.png') });
+    return r;
   });
   if (name === 'typing') await expect('the typing test shows its passage', async () => (await page.evaluate(() => document.body.innerText)).includes('busy season'));
   if (name === 'calendar') await expect('a calendar view renders', async () => !!(await page.$('.cal-month, .cal-week, .cal-agenda')));

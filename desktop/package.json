@@ -12,6 +12,9 @@
     "electron": "^44.5.1",
     "electron-builder": "^26.15.3"
   },
+  "overrides": {
+    "tar": "^8.1.0"
+  },
   "build": {
     "appId": "com.worksuite.desktop",
     "productName": "WorkSuite",
