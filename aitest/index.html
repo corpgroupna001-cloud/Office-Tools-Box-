@@ -18,7 +18,7 @@
     <script src="/dialogs.js"></script>
     <script defer src="/commandpalette.js"></script>
     <style>
-        /* The AI skills assessment. Built on the Canvas tokens (ui/canvas.css). */
+        /* The skills assessment. Built on the Halo tokens (ui/canvas.css). */
         .ait { max-width: 1180px; margin: 0 auto; padding: 8px 0 32px; color: var(--g-text); }
         .ait [hidden] { display: none !important; }
         .ait-card { background: var(--g-fill); border: 1px solid var(--g-rim); border-radius: 16px; box-shadow: var(--g-shadow); }
@@ -49,6 +49,41 @@
         .ait-intro h1 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.08; font-weight: 800; letter-spacing: -0.04em; margin: 14px 0 12px; color: var(--g-text); }
         .ait-intro p.lead { font-size: 15.5px; line-height: 1.65; color: var(--g-text-2); margin: 0 0 24px; max-width: 56ch; }
         .ait-field { margin-bottom: 20px; }
+        .ait-label .opt { font-weight: 500; color: var(--g-muted); }
+        .ait-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .ait-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 650; color: var(--g-accent-ink); cursor: pointer; }
+        .ait-link:hover { text-decoration: underline; }
+        /* Tracks: five cards, one per way of taking the test. */
+        .ait-tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+        .ait-trk { position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 4px 12px; align-items: start; text-align: left; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease; }
+        .ait-trk:hover { border-color: color-mix(in srgb, var(--g-accent) 45%, var(--g-line-2)); }
+        .ait-trk[aria-checked="true"] { border-color: var(--g-accent); box-shadow: inset 0 0 0 1px var(--g-accent), 0 8px 20px -12px color-mix(in srgb, var(--g-accent) 60%, transparent); background: color-mix(in srgb, var(--g-accent-soft) 55%, var(--g-fill)); }
+        .ait-trk .ico { grid-row: span 3; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .ait-trk[aria-checked="true"] .ico { background: var(--g-accent-grad); color: var(--ws-on-accent); }
+        .ait-trk .ico .ic { width: 18px; height: 18px; }
+        .ait-trk b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+        .ait-trk span.d { font-size: 12px; color: var(--g-muted); line-height: 1.45; }
+        .ait-trk .tag { grid-column: 2; justify-self: start; margin-top: 6px; height: 20px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: var(--g-fill-3); color: var(--g-muted); }
+        .ait-trk .tag.v { background: rgba(16, 185, 129, 0.12); color: #047857; }
+        :root[data-theme="dark"] .ait-trk .tag.v { color: #6ee7b7; }
+        .ait-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+        .ait-topic { display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; align-items: start; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; cursor: pointer; transition: border-color 140ms ease, background 140ms ease; }
+        .ait-topic:hover { border-color: color-mix(in srgb, var(--g-accent) 45%, var(--g-line-2)); }
+        .ait-topic .box { grid-row: span 2; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid var(--g-line-2); background: var(--g-fill) center / 12px no-repeat; transition: background-color 140ms ease, border-color 140ms ease; }
+        .ait-topic[aria-pressed="true"] { border-color: color-mix(in srgb, var(--g-accent) 55%, transparent); background: color-mix(in srgb, var(--g-accent-soft) 50%, var(--g-fill)); }
+        .ait-topic[aria-pressed="true"] .box { border-color: var(--g-accent); background-color: var(--g-accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+        .ait-topic b { font-size: 13px; font-weight: 650; }
+        .ait-topic span.d { font-size: 11.5px; color: var(--g-muted); line-height: 1.4; }
+        /* A data table inside a question (data interpretation). */
+        .ait-data { width: 100%; max-width: 560px; border-collapse: separate; border-spacing: 0; margin: -6px 0 22px; font-size: 14px; border: 1px solid var(--g-line-2); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+        .ait-data-cap { margin: -8px 0 6px; font-size: 12px; font-weight: 650; color: var(--g-muted); }
+        .ait-data th, .ait-data td { padding: 8px 12px; border-bottom: 1px solid var(--g-line); text-align: right; }
+        .ait-data th:first-child, .ait-data td:first-child { text-align: left; }
+        .ait-data th { background: var(--g-fill-2); font-size: 12px; font-weight: 700; color: var(--g-text-2); }
+        .ait-data th[scope="row"] { background: none; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: 600; color: var(--g-text); }
+        .ait-data tr:last-child td { border-bottom: 0; }
+        .ait-rq .ait-data { margin: 0 0 10px; font-size: 13px; }
+        .ait-rq .ait-data-cap { margin: 0 0 6px; }
         .ait-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
         .ait-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 140ms ease; }
         .ait-chip:hover { border-color: var(--g-accent); color: var(--g-accent-ink); }
@@ -186,15 +221,15 @@
         .ait-secbar .row span { color: var(--g-muted); font-variant-numeric: tabular-nums; }
         .ait-track { height: 10px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; }
         .ait-track i { display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
-        .ait-track i.hi { background: linear-gradient(90deg, #0d9488, #10b981); }
-        .ait-track i.mid { background: linear-gradient(90deg, #0f766e, #0d9488); }
-        .ait-track i.lo { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+        .ait-track i.hi { background: linear-gradient(90deg, #059669, #10b981); }
+        .ait-track i.mid { background: linear-gradient(90deg, #4f46e5, #8b5cf6); }
+        .ait-track i.lo { background: linear-gradient(90deg, #f59e0b, #e11d48); }
         .ait-summary { font-size: 14.5px; line-height: 1.7; color: var(--g-text-2); margin: 0; }
         .ait-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
         .ait-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--g-text-2); }
         .ait-list li::before { content: ''; width: 22px; height: 22px; border-radius: 7px; background: var(--g-accent-soft) var(--mark) center / 13px no-repeat; }
-        .ait-list.good li::before { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
-        .ait-list.focus li::before { background-color: var(--g-spark-soft); --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c2410c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E"); }
+        .ait-list.good li::before { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+        .ait-list.focus li::before { background-color: var(--g-spark-soft); --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23be123c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E"); }
         .ait-list.plan { counter-reset: step; }
         .ait-list.plan li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--g-accent-ink); background-image: none; }
         .ait-subh { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g-muted); margin: 20px 0 10px; }
@@ -229,6 +264,7 @@
         @media (max-width: 640px) {
             .ait-intro, .ait-inside, .ait-q, .ait-write, .ait-panel { padding: 20px 18px; }
             .ait-lengths { grid-template-columns: minmax(0, 1fr); }
+            .ait-tracks, .ait-topics { grid-template-columns: minmax(0, 1fr); }
             .ait-score { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 24px 18px; }
             .ait-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .ait-grid { grid-template-columns: repeat(6, 1fr); }
@@ -253,41 +289,50 @@
     <section id="v-setup" aria-labelledby="ait-title">
         <div class="ait-hero">
             <div class="ait-card ait-intro" data-fx="rise">
-                <span class="ait-eyebrow"><span class="ic ic-sparkle" aria-hidden="true"></span>AI skills assessment</span>
-                <h1 id="ait-title">A complete check of your skills, built for your role</h1>
-                <p class="lead">Five timed sections and a short written task, generated fresh by AI for the role you choose. You get a scored report with strengths, gaps and a 30-day plan.</p>
+                <span class="ait-eyebrow"><span class="ic ic-sparkle" aria-hidden="true"></span>Skills assessment</span>
+                <h1 id="ait-title">Test your aptitude, reasoning and job skills</h1>
+                <p class="lead">Pick a track: a full comprehensive check, or focused practice on the aptitude and reasoning topics used in placement and promotion tests. Timed, scored on the server, with a topic-by-topic report and the working for every answer.</p>
 
                 <form id="ait-form" novalidate>
                     <div class="ait-field">
-                        <label class="ait-label" for="ait-role">Role to assess</label>
-                        <input class="ait-input" id="ait-role" name="role" maxlength="80" autocomplete="organization-title" placeholder="e.g. Sales executive" list="ait-role-list" required>
+                        <span class="ait-label" id="ait-track-l">Track</span>
+                        <div class="ait-tracks" role="radiogroup" aria-labelledby="ait-track-l" id="ait-track"></div>
+                    </div>
+                    <div class="ait-field" id="ait-topics-f" hidden>
+                        <div class="ait-label-row"><span class="ait-label" id="ait-topics-l">Topics</span><button type="button" class="ait-link" id="ait-topics-all">Select all</button></div>
+                        <div class="ait-topics" role="group" aria-labelledby="ait-topics-l" id="ait-topics"></div>
+                        <p class="ait-hint" id="ait-topics-hint"></p>
+                    </div>
+                    <div class="ait-field" id="ait-role-f">
+                        <label class="ait-label" for="ait-role"><span id="ait-role-label">Role to assess</span> <span class="opt" id="ait-role-opt">(optional)</span></label>
+                        <input class="ait-input" id="ait-role" name="role" maxlength="80" autocomplete="organization-title" placeholder="e.g. Sales executive" list="ait-role-list">
                         <datalist id="ait-role-list"></datalist>
                         <div class="ait-chips" id="ait-role-chips" role="group" aria-label="Common roles"></div>
                     </div>
-                    <div class="ait-field">
-                        <label class="ait-label" for="ait-focus">Skills to emphasise <span style="font-weight:500;color:var(--g-muted)">(optional)</span></label>
+                    <div class="ait-field" id="ait-focus-f">
+                        <label class="ait-label" for="ait-focus">Skills to emphasise <span class="opt">(optional)</span></label>
                         <input class="ait-input" id="ait-focus" name="focus" maxlength="160" placeholder="e.g. Excel, negotiation, customer handling">
                     </div>
                     <div class="ait-field">
-                        <span class="ait-label" id="ait-level-l">Seniority</span>
+                        <span class="ait-label" id="ait-level-l">Level</span>
                         <div class="ait-seg" role="radiogroup" aria-labelledby="ait-level-l" id="ait-level">
                             <span class="thumb" aria-hidden="true"></span>
-                            <button type="button" role="radio" data-v="entry">Entry</button>
-                            <button type="button" role="radio" data-v="mid">Mid level</button>
-                            <button type="button" role="radio" data-v="senior">Senior</button>
+                            <button type="button" role="radio" data-v="entry">Foundation</button>
+                            <button type="button" role="radio" data-v="mid">Intermediate</button>
+                            <button type="button" role="radio" data-v="senior">Advanced</button>
                         </div>
                     </div>
                     <div class="ait-field">
                         <span class="ait-label" id="ait-len-l">Length</span>
                         <div class="ait-lengths" role="radiogroup" aria-labelledby="ait-len-l" id="ait-length">
-                            <button type="button" class="ait-len" role="radio" data-v="quick"><b>Quick</b><span>15 questions · 15 min</span></button>
-                            <button type="button" class="ait-len" role="radio" data-v="standard"><b>Standard</b><span>20 questions · 25 min</span></button>
-                            <button type="button" class="ait-len" role="radio" data-v="full"><b>Full</b><span>30 questions · 40 min</span></button>
+                            <button type="button" class="ait-len" role="radio" data-v="quick"><b>Quick</b><span data-len-meta>15 questions</span></button>
+                            <button type="button" class="ait-len" role="radio" data-v="standard"><b>Standard</b><span data-len-meta>25 questions</span></button>
+                            <button type="button" class="ait-len" role="radio" data-v="full"><b>Full</b><span data-len-meta>40 questions</span></button>
                         </div>
                     </div>
                     <p class="ait-error" id="ait-setup-error" role="alert" hidden></p>
                     <div class="ait-start">
-                        <button type="submit" class="ait-btn primary lg" id="ait-start"><span class="ic ic-sparkle" aria-hidden="true"></span>Generate my assessment</button>
+                        <button type="submit" class="ait-btn primary lg" id="ait-start"><span class="ic ic-sparkle" aria-hidden="true"></span>Start assessment</button>
                         <small><span class="ic ic-clock" aria-hidden="true"></span>The timer starts when the first question appears.</small>
                     </div>
                 </form>
@@ -295,16 +340,9 @@
 
             <aside class="ait-card ait-inside" data-fx="rise" aria-labelledby="ait-inside-h">
                 <h2 id="ait-inside-h">What's inside</h2>
-                <p>Every section is written for your role and seniority.</p>
-                <ul class="ait-sec-list">
-                    <li><span class="ico"><span class="ic ic-chart"></span></span><span><b>Quantitative aptitude</b><span class="d">Percentages, ratios, data</span></span><span class="n" data-per></span></li>
-                    <li><span class="ico"><span class="ic ic-target"></span></span><span><b>Logical reasoning</b><span class="d">Patterns, deductions, puzzles</span></span><span class="n" data-per></span></li>
-                    <li><span class="ico"><span class="ic ic-chat"></span></span><span><b>Verbal and communication</b><span class="d">Grammar, clarity, comprehension</span></span><span class="n" data-per></span></li>
-                    <li><span class="ico"><span class="ic ic-briefcase"></span></span><span><b>Role knowledge</b><span class="d">Tools, terms and practice</span></span><span class="n" data-per></span></li>
-                    <li><span class="ico"><span class="ic ic-users"></span></span><span><b>Workplace judgement</b><span class="d">Realistic scenarios</span></span><span class="n" data-per></span></li>
-                    <li><span class="ico"><span class="ic ic-pen"></span></span><span><b>Written task</b><span class="d">Marked by AI against a rubric</span></span><span class="n">1</span></li>
-                </ul>
-                <p class="ait-note"><span class="ic ic-shield" aria-hidden="true"></span><span>Answers are checked on the server, not in your browser. Leaving this tab during the test is noted on your report.</span></p>
+                <p id="ait-inside-sub"></p>
+                <ul class="ait-sec-list" id="ait-inside-list"></ul>
+                <p class="ait-note"><span class="ic ic-shield" aria-hidden="true"></span><span id="ait-inside-note"></span></p>
             </aside>
         </div>
 
@@ -349,6 +387,7 @@
                     </div>
                     <div id="ait-q-body">
                         <p class="ait-q-text" id="ait-q-text"></p>
+                        <div id="ait-q-data"></div>
                         <div class="ait-opts" id="ait-opts" role="radiogroup" aria-labelledby="ait-q-text"></div>
                     </div>
                     <div class="ait-q-foot">
@@ -385,7 +424,7 @@
     <section id="v-report" hidden aria-labelledby="ait-r-head"></section>
 </main>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ait-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ait-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs></svg>
 
 <script src="/ui/shell.js"></script>
 <script>WSShell.mount({ active: 'aitest', crumb: 'AI skills assessment', layout: 'b24' });</script>
@@ -396,14 +435,38 @@
 (function () {
     'use strict';
     var ROLES = ['Sales executive', 'Customer support', 'Accountant', 'Marketing executive', 'HR executive', 'Operations', 'Software developer', 'Data analyst', 'Office administrator', 'Team lead'];
-    var PER = { quick: 3, standard: 4, full: 6 };
+    // Mirrors lib/aptitude-bank.js and lib/ai-assessment.js (the server decides; this only shows the plan).
+    var TOPICS = {
+        aptitude: [['percent', 'Percentages', 'Percent of, change, successive changes'], ['profit', 'Profit, loss and discount', 'Cost, selling price, mark-up'], ['ratio', 'Ratio and proportion', 'Sharing, combining ratios'],
+            ['average', 'Averages', 'Mean, adding or replacing a value'], ['interest', 'Simple and compound interest', 'Interest and amount'], ['timework', 'Time and work', 'Working together, pipes'],
+            ['speed', 'Speed, time and distance', 'Trains, average speed, meeting'], ['numbers', 'Number system', 'LCM, HCF, remainders, unit digits'], ['ages', 'Problems on ages', 'Present, past and future ages'],
+            ['data', 'Data interpretation', 'Reading a data table']],
+        reasoning: [['series', 'Number series', 'Find the rule, the next term'], ['letters', 'Letter series', 'Alphabet patterns and pairs'], ['coding', 'Coding and decoding', 'Letter-shift codes'],
+            ['relations', 'Blood relations', 'Family-tree statements'], ['direction', 'Direction sense', 'Turns, distances, bearings'], ['ranking', 'Ranking and order', 'Positions, ordering clues'],
+            ['syllogism', 'Syllogisms', 'Which conclusions follow'], ['analogy', 'Number analogies', 'Find the shared rule'], ['oddone', 'Odd one out', 'The number that does not fit'],
+            ['clock', 'Clocks', 'Angles between the hands'], ['calendar', 'Calendars', 'Days of the week across dates']]
+    };
+    var TRACKS = [
+        { key: 'comprehensive', label: 'Comprehensive', d: 'Aptitude, reasoning, verbal, role and judgement, and a written task', icon: 'sparkle', tag: 'Complete', role: 'optional', writing: true },
+        { key: 'aptitude', label: 'Quantitative aptitude', d: 'Percentages, interest, time and work, data and more', icon: 'chart', tag: 'Verified', role: 'none' },
+        { key: 'reasoning', label: 'Logical reasoning', d: 'Series, coding, syllogisms, directions and more', icon: 'target', tag: 'Verified', role: 'none' },
+        { key: 'verbal', label: 'Verbal ability', d: 'Grammar, vocabulary, reading and business writing', icon: 'chat', tag: 'AI', role: 'optional', writing: true },
+        { key: 'role', label: 'Role and judgement', d: 'Job knowledge and workplace decisions for a role', icon: 'briefcase', tag: 'AI', role: 'required', writing: true }
+    ];
+    var COUNTS = { quick: 15, standard: 25, full: 40 };
+    var LEVEL_LABEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced' };
     var STORE = 'ws-aitest-v1';
+    var trackOf = function (k) { return TRACKS.filter(function (t) { return t.key === k; })[0] || TRACKS[0]; };
+    var spread = function (count, n) { var a = []; for (var i = 0; i < n; i++) a.push(Math.floor(count / n) + (i < count % n ? 1 : 0)); return a; };
+    var minutes = function (track, length) { return COUNTS[length] + (trackOf(track).writing ? 8 : 0); };
+    var titleOf = function (st) { var t = trackOf(st.track); return t.role === 'none' ? t.label : (st.role || t.label); };
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var fx = function () { return window.WSFx && !window.WSFx.reduced && window.WSFx.animate ? window.WSFx : null; };
 
     var sb = null, me = null;
-    var setup = { role: '', focus: '', level: 'mid', length: 'standard' };
+    var setup = { track: 'comprehensive', role: '', focus: '', level: 'mid', length: 'standard' };
+    var picked = { aptitude: TOPICS.aptitude.map(function (t) { return t[0]; }), reasoning: TOPICS.reasoning.map(function (t) { return t[0]; }) };
     var T = null;          // the running test: { token, setup, sections, questions, writing, choices, flags, at, deadline, startedAt, away }
     var timer = null;
 
@@ -466,17 +529,78 @@
         }
     }
     function radioKeys(group, key) {
-        group.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (!b) return; setup[key] = b.dataset.v; pick(group, b.dataset.v); perCounts(); });
+        group.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (!b) return; setup[key] = b.dataset.v; pick(group, b.dataset.v); refresh(); });
         group.addEventListener('keydown', function (e) {
             if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key) < 0) return;
             e.preventDefault();
             var btns = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
             var i = btns.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
             i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
-            setup[key] = btns[i].dataset.v; pick(group, btns[i].dataset.v); btns[i].focus(); perCounts();
+            setup[key] = btns[i].dataset.v; pick(group, btns[i].dataset.v); btns[i].focus(); refresh();
         });
     }
-    function perCounts() { document.querySelectorAll('[data-per]').forEach(function (n) { n.textContent = PER[setup.length]; }); }
+    /** The sections the server will build, for the "What's inside" panel and the waiting steps. */
+    function planView(st) {
+        var count = COUNTS[st.length], t = trackOf(st.track), parts;
+        if (t.role === 'none') {
+            var names = {}; TOPICS[st.track].forEach(function (x) { names[x[0]] = x; });
+            parts = picked[st.track].slice(0, count).map(function (k) { return { name: names[k][1], d: names[k][2], icon: st.track === 'aptitude' ? 'chart' : 'target', v: true }; });
+        } else if (st.track === 'verbal') {
+            parts = [['Grammar and usage', 'Errors, tenses, agreement'], ['Vocabulary', 'Words in context, confusables'], ['Reading comprehension', 'Short passages, inference'], ['Business communication', 'Tone, clarity, email lines']].map(function (x) { return { name: x[0], d: x[1], icon: 'chat' }; });
+        } else if (st.track === 'role') {
+            parts = [{ name: 'Role knowledge', d: 'Tools, terms and practice', icon: 'briefcase' }, { name: 'Workplace judgement', d: 'Realistic scenarios', icon: 'users' }];
+        } else {
+            parts = [{ name: 'Quantitative aptitude', d: 'All ten aptitude topics', icon: 'chart', v: true }, { name: 'Logical reasoning', d: 'All eleven reasoning topics', icon: 'target', v: true },
+                { name: 'Verbal and communication', d: 'Grammar, clarity, comprehension', icon: 'chat' }, { name: 'Role knowledge', d: 'Tools, terms and practice', icon: 'briefcase' }, { name: 'Workplace judgement', d: 'Realistic scenarios', icon: 'users' }];
+        }
+        var n = spread(count, parts.length);
+        parts.forEach(function (p, i) { p.n = n[i]; });
+        return parts;
+    }
+    function refresh() {
+        var t = trackOf(setup.track), parts = planView(setup);
+        // Fields that belong to the track.
+        $('ait-topics-f').hidden = t.role !== 'none';
+        $('ait-role-f').hidden = t.role === 'none';
+        $('ait-focus-f').hidden = t.role === 'none' || setup.track === 'verbal';
+        $('ait-role-label').textContent = t.role === 'required' ? 'Role to assess' : 'Your role';
+        $('ait-role-opt').textContent = t.role === 'required' ? '' : '(optional, sets the context)';
+        if (t.role === 'none') renderTopics();
+        // Lengths: questions and minutes for this track.
+        document.querySelectorAll('#ait-length [data-v]').forEach(function (b) { b.querySelector('[data-len-meta]').textContent = COUNTS[b.dataset.v] + ' questions · ' + minutes(setup.track, b.dataset.v) + ' min'; });
+        // What's inside.
+        $('ait-inside-sub').textContent = t.role === 'none'
+            ? parts.length + (parts.length === 1 ? ' topic' : ' topics') + ', questions made fresh for every attempt.'
+            : setup.track === 'comprehensive' ? 'A complete check across five areas and a written task.' : 'Written for your level' + (t.role === 'required' ? ' and role.' : '.');
+        $('ait-inside-list').innerHTML = parts.map(function (p) {
+            return '<li><span class="ico"><span class="ic ic-' + p.icon + '"></span></span><span><b>' + esc(p.name) + '</b><span class="d">' + esc(p.d) + (p.v ? ' · verified answers' : '') + '</span></span><span class="n">' + p.n + '</span></li>';
+        }).join('') + (t.writing ? '<li><span class="ico"><span class="ic ic-pen"></span></span><span><b>Written task</b><span class="d">Marked by AI against a rubric</span></span><span class="n">1</span></li>' : '');
+        $('ait-inside-note').textContent = (t.role === 'none' || setup.track === 'comprehensive'
+            ? 'Aptitude and reasoning answers are computed, not guessed by AI, and every explanation shows the working. '
+            : 'AI questions are kept only when their answer and explanation agree. ') + 'Answers are checked on the server; leaving this tab during the test is noted on your report.';
+        $('ait-setup-error').hidden = true;
+    }
+    function renderTracks() {
+        $('ait-track').innerHTML = TRACKS.map(function (t) {
+            var on = t.key === setup.track;
+            return '<button type="button" class="ait-trk" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-v="' + t.key + '">' +
+                '<span class="ico"><span class="ic ic-' + t.icon + '" aria-hidden="true"></span></span><b>' + esc(t.label) + '</b><span class="d">' + esc(t.d) + '</span>' +
+                '<span class="tag' + (t.tag === 'Verified' ? ' v' : '') + '">' + esc(t.tag) + '</span></button>';
+        }).join('');
+    }
+    function setTrack(k) {
+        setup.track = k;
+        $('ait-track').querySelectorAll('[role="radio"]').forEach(function (b) { var on = b.dataset.v === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        refresh();
+    }
+    function renderTopics() {
+        var list = TOPICS[setup.track], sel = picked[setup.track];
+        $('ait-topics').innerHTML = list.map(function (t) {
+            return '<button type="button" class="ait-topic" aria-pressed="' + (sel.indexOf(t[0]) >= 0) + '" data-topic="' + t[0] + '"><span class="box" aria-hidden="true"></span><b>' + esc(t[1]) + '</b><span class="d">' + esc(t[2]) + '</span></button>';
+        }).join('');
+        $('ait-topics-all').textContent = sel.length === list.length ? 'Clear all' : 'Select all';
+        $('ait-topics-hint').textContent = sel.length + ' of ' + list.length + ' topics' + (sel.length > COUNTS[setup.length] ? ' · the first ' + COUNTS[setup.length] + ' are used at this length' : '') + '.';
+    }
     function chips() {
         $('ait-role-list').innerHTML = ROLES.map(function (r) { return '<option value="' + esc(r) + '">'; }).join('');
         $('ait-role-chips').innerHTML = ROLES.slice(0, 8).map(function (r) { return '<button type="button" class="ait-chip" aria-pressed="false" data-role="' + esc(r) + '">' + esc(r) + '</button>'; }).join('');
@@ -503,7 +627,15 @@
             host.innerHTML = '<p class="ait-empty">Past assessments could not be loaded.</p>';
         }
     }
-    function levelLabel(l) { return { entry: 'Entry', mid: 'Mid level', senior: 'Senior' }[l] || 'Mid level'; }
+    function levelLabel(l) { return LEVEL_LABEL[l] || 'Intermediate'; }
+    /** Put a past or resumed setup back into the form. */
+    function applySetup(st) {
+        setup.track = trackOf(st.track).key; setup.level = st.level || 'mid'; setup.length = st.length || 'standard';
+        setup.role = st.role || ''; setup.focus = st.focus || '';
+        if (st.topics && st.topics.length && picked[setup.track]) picked[setup.track] = st.topics.slice();
+        $('ait-role').value = setup.role; $('ait-focus').value = setup.focus;
+        setTrack(setup.track); pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); refresh();
+    }
     function band(p) {
         if (p >= 85) return { key: 'expert', label: 'Outstanding' };
         if (p >= 70) return { key: 'strong', label: 'Strong' };
@@ -513,13 +645,16 @@
     }
 
     /* ---------------------------------------------------------- generating */
-    var STEPS = ['Quantitative aptitude', 'Logical reasoning', 'Verbal and communication', 'Role knowledge', 'Workplace judgement', 'Written task'];
     var stepTimer = null, pulse = null;
     function waitView(kind) {
-        var grading = kind === 'grade';
+        var grading = kind === 'grade', tr = trackOf((T && T.setup && T.setup.track) || setup.track), codeOnly = tr.role === 'none';
         $('ait-wait-title').textContent = grading ? 'Marking your assessment' : 'Building your assessment';
-        $('ait-wait-sub').textContent = grading ? 'Scoring every section and reading your written answer.' : 'Writing questions for ' + setup.role + '. This takes about 10 to 20 seconds.';
-        var steps = grading ? ['Scoring the multiple-choice sections', 'Marking the written task', 'Writing your report'] : STEPS;
+        $('ait-wait-sub').textContent = grading
+            ? (tr.writing ? 'Scoring every section and reading your written answer.' : 'Scoring every topic.')
+            : codeOnly ? 'Making fresh questions and computing every answer.' : 'Writing questions' + (setup.role ? ' for ' + setup.role : '') + '. This takes about 10 to 20 seconds.';
+        var steps = grading
+            ? (tr.writing ? ['Scoring the multiple-choice sections', 'Marking the written task', 'Writing your report'] : ['Scoring every topic', 'Writing your report'])
+            : planView(setup).map(function (p) { return p.name; }).concat(tr.writing ? ['Written task'] : []).slice(0, 8);
         $('ait-steps').innerHTML = steps.map(function (s) { return '<li><span class="st" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
         $('ait-wait-error').hidden = true; $('ait-wait-actions').hidden = true; $('ait-wait-retry').textContent = 'Try again';
         show('v-wait');
@@ -536,7 +671,7 @@
             if (i >= lis.length - 1) return;
             lis[i].classList.remove('run'); lis[i].classList.add('ok');
             i++; lis[i].classList.add('run');
-        }, grading ? 1400 : 2300);
+        }, grading ? 1400 : codeOnly ? 160 : 2300);
     }
     function waitDone() {
         clearInterval(stepTimer);
@@ -553,15 +688,21 @@
     }
 
     async function generate() {
-        setup.role = $('ait-role').value.trim();
-        setup.focus = $('ait-focus').value.trim();
-        if (!setup.role) {
+        var tr = trackOf(setup.track);
+        setup.role = tr.role === 'none' ? '' : $('ait-role').value.trim();
+        setup.focus = tr.role === 'none' || setup.track === 'verbal' ? '' : $('ait-focus').value.trim();
+        setup.topics = tr.role === 'none' ? picked[setup.track].slice() : [];
+        if (tr.role === 'required' && !setup.role) {
             $('ait-setup-error').textContent = 'Enter the role you want to be assessed for, or pick one below the field.';
             $('ait-setup-error').hidden = false; $('ait-role').focus(); return;
         }
+        if (tr.role === 'none' && !setup.topics.length) {
+            $('ait-setup-error').textContent = 'Pick at least one topic.';
+            $('ait-setup-error').hidden = false; $('ait-topics').querySelector('button').focus(); return;
+        }
         waitView('make');
         try {
-            var t = await api({ mode: 'assessment', role: setup.role, focus: setup.focus, level: setup.level, length: setup.length });
+            var t = await api({ mode: 'assessment', track: setup.track, topics: setup.topics, role: setup.role, focus: setup.focus, level: setup.level, length: setup.length });
             waitDone();
             await new Promise(function (r) { setTimeout(r, 450); });
             T = { token: t.token, setup: t.setup, sections: t.sections, questions: t.questions, writing: t.writing,
@@ -578,7 +719,7 @@
     function secName(key) { var s = T.sections.filter(function (x) { return x.key === key; })[0]; return s ? s.name : ''; }
     function answered() { return T.choices.filter(function (c) { return c !== null; }).length; }
     function startTest() {
-        $('ait-bar-role').textContent = T.setup.role + ' · ' + T.setup.levelLabel;
+        $('ait-bar-role').textContent = (T.setup.title || titleOf(T.setup)) + ' · ' + T.setup.levelLabel;
         $('ait-go-write').hidden = !T.writing;
         if (T.writing) {
             $('ait-w-title').textContent = T.writing.title;
@@ -620,9 +761,10 @@
         $('ait-q').hidden = false; $('ait-write').hidden = true;
         var q = T.questions[i];
         $('ait-q-sec').textContent = secName(q.section);
-        $('ait-q-skill').textContent = q.skill || ''; $('ait-q-skill').hidden = !q.skill;
+        $('ait-q-skill').textContent = q.skill || ''; $('ait-q-skill').hidden = !q.skill || q.skill === secName(q.section);
         $('ait-q-num').textContent = 'Question ' + (i + 1) + ' of ' + T.questions.length;
         $('ait-q-text').textContent = q.q;
+        $('ait-q-data').innerHTML = q.data ? tableHtml(q.data) : '';
         $('ait-opts').innerHTML = q.options.map(function (o, k) {
             var on = T.choices[i] === k;
             return '<button type="button" class="ait-opt" role="radio" aria-checked="' + on + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"><span class="k">' + 'ABCD'[k] + '</span><span>' + esc(o) + '</span></button>';
@@ -638,6 +780,10 @@
             F.animate(body, { opacity: [0, 1], transform: ['translateX(' + (dir > 0 ? 24 : -24) + 'px)', 'translateX(0px)'] }, { duration: 0.28, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
             F.animate($('ait-opts').children, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0px)'] }, { duration: 0.24, delay: F.stagger(0.035, { startDelay: 0.06 }) });
         }
+    }
+    function tableHtml(d) {
+        return '<p class="ait-data-cap">' + esc(d.caption) + '</p><table class="ait-data" aria-label="' + esc(d.caption) + '"><thead><tr>' + d.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            d.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
     function choose(k) {
         var i = T.at;
@@ -724,7 +870,7 @@
                 '<div>' +
                     '<span class="ait-band ' + r.band.key + '">' + esc(r.band.label) + '</span>' +
                     '<h1 id="ait-r-head">' + esc(rep && rep.headline ? rep.headline : 'Your assessment results') + '</h1>' +
-                    '<p class="meta">' + esc(r.setup.role) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + (r.saved === false ? ' · <span style="color:var(--ws-accent-text)">not saved to your history</span>' : '') + '</p>' +
+                    '<p class="meta">' + esc(titleOf(r.setup)) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + (r.saved === false ? ' · <span style="color:var(--ws-accent-text)">not saved to your history</span>' : '') + '</p>' +
                     '<div class="ait-stats">' +
                         '<div class="ait-stat"><span>Questions</span><b>' + r.right + '/' + r.total + '</b></div>' +
                         '<div class="ait-stat"><span>Written</span><b>' + (w ? w.score + '/10' : '—') + '</b></div>' +
@@ -734,13 +880,13 @@
                 '</div>' +
             '</div>' +
             '<div class="ait-cols">' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-chart" aria-hidden="true"></span>Section breakdown</h2>' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-chart" aria-hidden="true"></span>' + (trackOf(r.setup.track).role === 'none' ? 'Topic breakdown' : 'Section breakdown') + '</h2>' +
                     r.sections.map(function (s) {
                         var c = s.pct >= 70 ? 'hi' : s.pct >= 45 ? 'mid' : 'lo';
                         return '<div class="ait-secbar"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.right + '/' + s.total + ' · ' + s.pct + '%</span></div><div class="ait-track"><i class="' + c + '" style="--p:' + (s.pct / 100) + '"></i></div></div>';
                     }).join('') +
                 '</section>' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-sparkle" aria-hidden="true"></span>AI summary</h2>' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-sparkle" aria-hidden="true"></span>' + (r.reportSource === 'scores' ? 'Summary' : 'AI summary') + '</h2>' +
                     (rep ? '<p class="ait-summary">' + esc(rep.summary) + '</p>' : '<p class="ait-empty">The AI report could not be written this time. Your scores above are final.</p>') +
                 '</section>' +
             '</div>' +
@@ -759,14 +905,14 @@
                 res.questions.map(function (q, i) {
                     var v = r.review[i] || {}, pick = res.choices[i];
                     return '<div class="ait-rq"><button type="button" aria-expanded="false"><span class="mark ' + (v.right ? 'y' : 'n') + '" aria-label="' + (v.right ? 'Correct' : 'Incorrect') + '">' + (v.right ? '✓' : '✕') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
-                        '<div class="body" hidden><div class="ans">' +
+                        '<div class="body" hidden>' + (q.data ? tableHtml(q.data) : '') + '<div class="ans">' +
                             (pick === null ? '<div class="wrong">You did not answer.</div>' : '<div class="' + (v.right ? 'right' : 'wrong') + '"><b>Your answer:</b> ' + esc(q.options[pick]) + '</div>') +
                             (v.right ? '' : '<div class="right"><b>Correct answer:</b> ' + esc(q.options[v.correct]) + '</div>') +
                         '</div>' + esc(v.ex || '') + '</div></div>';
                 }).join('') +
             '</section>' +
             '<div class="ait-actions">' +
-                '<button type="button" class="ait-btn primary" id="ait-again"><span class="ic ic-refresh" aria-hidden="true"></span>Retake for ' + esc(r.setup.role) + '</button>' +
+                '<button type="button" class="ait-btn primary" id="ait-again"><span class="ic ic-refresh" aria-hidden="true"></span>Retake: ' + esc(titleOf(r.setup)) + '</button>' +
                 '<button type="button" class="ait-btn" id="ait-new"><span class="ic ic-sparkle" aria-hidden="true"></span>New assessment</button>' +
                 '<button type="button" class="ait-btn" id="ait-print"><span class="ic ic-download" aria-hidden="true"></span>Save as PDF</button>' +
             '</div>';
@@ -793,7 +939,7 @@
             host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, open); });
             this.textContent = open ? 'Collapse all' : 'Expand all';
         };
-        $('ait-again').onclick = function () { setup.role = r.setup.role; setup.level = r.setup.level; setup.length = r.setup.length; $('ait-role').value = r.setup.role; generate(); };
+        $('ait-again').onclick = function () { applySetup(r.setup); generate(); };
         $('ait-new').onclick = function () { show('v-setup'); loadHistory(); };
         $('ait-print').onclick = function () { host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, true); }); window.print(); };
     }
@@ -811,8 +957,30 @@
     /* ---------------------------------------------------------------- wiring */
     function wire() {
         chips();
+        renderTracks();
         radioKeys($('ait-level'), 'level'); radioKeys($('ait-length'), 'length');
-        pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); perCounts();
+        $('ait-track').addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (b) setTrack(b.dataset.v); });
+        $('ait-track').addEventListener('keydown', function (e) {
+            if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key) < 0) return;
+            e.preventDefault();
+            var i = TRACKS.findIndex(function (t) { return t.key === setup.track; });
+            i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : TRACKS.length - 1)) % TRACKS.length;
+            setTrack(TRACKS[i].key); $('ait-track').querySelector('[data-v="' + TRACKS[i].key + '"]').focus();
+        });
+        $('ait-topics').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-topic]'); if (!b) return;
+            var sel = picked[setup.track], k = b.dataset.topic, at = sel.indexOf(k);
+            if (at >= 0) sel.splice(at, 1); else sel.push(k);
+            // Keep the topics in their listed order.
+            picked[setup.track] = TOPICS[setup.track].map(function (t) { return t[0]; }).filter(function (x) { return sel.indexOf(x) >= 0; });
+            refresh(); var again = $('ait-topics').querySelector('[data-topic="' + k + '"]'); if (again) again.focus();
+        });
+        $('ait-topics-all').onclick = function () {
+            var all = TOPICS[setup.track].map(function (t) { return t[0]; });
+            picked[setup.track] = picked[setup.track].length === all.length ? [] : all;
+            refresh();
+        };
+        pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); refresh();
         $('ait-form').addEventListener('submit', function (e) { e.preventDefault(); generate(); });
         $('ait-wait-back').onclick = function () { show('v-setup'); };
         $('ait-prev').onclick = function () { go(-1); };
@@ -851,7 +1019,7 @@
 
     wire();
     var resumed = restore();
-    if (resumed) { T = resumed; T.submitting = false; setup = Object.assign(setup, { role: T.setup.role, level: T.setup.level, length: T.setup.length }); startTest(); }
+    if (resumed) { T = resumed; T.submitting = false; applySetup(T.setup); startTest(); }
     loadHistory();
 })();
 </script>
