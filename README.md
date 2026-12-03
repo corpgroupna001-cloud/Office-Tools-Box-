@@ -3,8 +3,13 @@
 WorkSuite — the internal employee platform: office management (attendance,
 leave, shifts, payroll), CRM (contacts, leads, deals), collaboration
 (messenger, boards, projects, tasks, documents, calendar), an employee
-directory, invoices, plus the original tools (typing test, quizzes, email
-signature, Friday check-ins) and the admin console.
+directory, invoices, plus the original tools (typing test, quizzes, the AI
+skills assessment, email signature, Friday check-ins) and the admin console.
+
+The look is one stylesheet loaded last on every page (`ui/canvas.css`), with
+movement from Motion (formerly Framer Motion, vendored as `ui/vendor/motion.js`)
+applied by `ui/motion-fx.js`, which the shell loads unless the visitor asks for
+reduced motion.
 
 Vanilla HTML/CSS/JS on Vercel, Supabase (Postgres + RLS, Auth, Realtime,
 Storage). See `SETUP.md` for setup, migrations, permissions and deployment.

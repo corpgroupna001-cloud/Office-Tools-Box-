@@ -1900,10 +1900,18 @@ body.ws-app .b24-tnew-title .crm-form { display: block; }
 body.ws-signed-out .ws-shell { display: none !important; }
 /* Keep the card's own z-index (60): the two-step code, email code and error
    dialogs open above it (80, 300). The shell is hidden, so nothing else competes. */
+/* The sign-up form is taller than many laptop screens. The screen scrolls,
+   never the card: the card used to be capped at the screen's height
+   ([data-ws="panel"] max-height) with overflow hidden, which cut off the
+   bottom of the form and the Create Account button with no way to reach it.
+   margin: auto centres the card when it fits and lets it start at the top
+   when it does not (align-items: center would push its top off-screen). */
 body.ws-b24.ws-signed-out #auth-modal {
     padding: 32px; background: var(--b24-wall) fixed; background-size: cover;
+    overflow-y: auto; overscroll-behavior: contain; align-items: flex-start;
 }
 body.ws-b24.ws-signed-out #auth-modal .ws-auth-layout {
+    max-height: none; margin: auto; flex-shrink: 0;
     width: min(1180px, 100%); min-height: min(680px, calc(100dvh - 64px)); border-radius: 18px;
     border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 30px 80px rgba(0, 10, 30, 0.45);
     animation: ws-auth-in 320ms cubic-bezier(.2, .9, .3, 1) both;

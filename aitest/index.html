@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="/company-config.js"></script>
+    <script src="/authguard.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI skills assessment · WorkSuite</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon-192.png">
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/design-system.css">
+    <link rel="stylesheet" href="/responsive.css">
+    <link rel="stylesheet" href="/ui/app.css">
+    <link rel="stylesheet" href="/ui/corporate.css">
+    <link rel="stylesheet" href="/ui/b24.css">
+    <link rel="stylesheet" href="/ui/canvas.css"><!-- the Canvas visual layer: always the last stylesheet -->
+    <script src="/dialogs.js"></script>
+    <script defer src="/commandpalette.js"></script>
+    <style>
+        /* The AI skills assessment. Built on the Canvas tokens (ui/canvas.css). */
+        .ait { max-width: 1180px; margin: 0 auto; padding: 8px 0 32px; color: var(--g-text); }
+        .ait [hidden] { display: none !important; }
+        .ait-card { background: var(--g-fill); border: 1px solid var(--g-rim); border-radius: 16px; box-shadow: var(--g-shadow); }
+        .ait-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--g-accent-ink); }
+        .ait-eyebrow .ic { width: 16px; height: 16px; }
+        .ait-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--g-fill-3); color: var(--g-text-2); white-space: nowrap; }
+        .ait-pill.accent { background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .ait-pill.spark { background: var(--g-spark-soft); color: var(--ws-accent-text); }
+        .ait-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+            border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+        .ait-btn:hover:not(:disabled) { background: var(--g-fill-2); }
+        .ait-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .ait-btn.primary { background: var(--g-accent); border-color: transparent; color: var(--ws-on-accent); box-shadow: var(--g-accent-glow); }
+        .ait-btn.primary:hover:not(:disabled) { background: var(--g-accent-2); }
+        .ait-btn.lg { min-height: 52px; padding: 0 26px; font-size: 15px; border-radius: 12px; }
+        .ait-btn.ghost { border-color: transparent; background: transparent; }
+        .ait-btn .ic { width: 17px; height: 17px; }
+        .ait-label { display: block; font-size: 13px; font-weight: 700; color: var(--g-text); margin: 0 0 8px; }
+        .ait-hint { font-size: 12.5px; color: var(--g-muted); margin: 6px 0 0; line-height: 1.5; }
+        .ait-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; }
+        .ait-input:focus { outline: none; border-color: var(--g-accent); box-shadow: var(--g-ring); }
+
+        /* ---- setup ---- */
+        .ait-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+        .ait-intro { padding: 34px 34px 30px; position: relative; overflow: hidden; }
+        .ait-intro::after { content: ''; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; pointer-events: none;
+            background: radial-gradient(circle, color-mix(in srgb, var(--g-accent) 22%, transparent), transparent 70%); }
+        .ait-intro h1 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.08; font-weight: 800; letter-spacing: -0.04em; margin: 14px 0 12px; color: var(--g-text); }
+        .ait-intro p.lead { font-size: 15.5px; line-height: 1.65; color: var(--g-text-2); margin: 0 0 24px; max-width: 56ch; }
+        .ait-field { margin-bottom: 20px; }
+        .ait-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .ait-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 140ms ease; }
+        .ait-chip:hover { border-color: var(--g-accent); color: var(--g-accent-ink); }
+        .ait-chip[aria-pressed="true"] { background: var(--g-accent-soft); border-color: color-mix(in srgb, var(--g-accent) 45%, transparent); color: var(--g-accent-ink); }
+        .ait-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--g-fill-3); border: 1px solid var(--g-line); position: relative; }
+        .ait-seg button { position: relative; z-index: 1; height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--g-muted); cursor: pointer; }
+        .ait-seg button[aria-checked="true"] { color: var(--g-text); }
+        .ait-seg .thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; border-radius: 9px; background: var(--g-fill); box-shadow: var(--g-shadow); transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
+        .ws-fx .ait-seg .thumb { transition: none; }
+        .ait-lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .ait-len { text-align: left; padding: 14px 14px 12px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); cursor: pointer; font: inherit; color: var(--g-text); transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease; }
+        .ait-len:hover { border-color: color-mix(in srgb, var(--g-accent) 50%, var(--g-line-2)); }
+        .ait-len[aria-checked="true"] { border-color: var(--g-accent); box-shadow: inset 0 0 0 1px var(--g-accent); background: color-mix(in srgb, var(--g-accent-soft) 60%, var(--g-fill)); }
+        .ait-len b { display: block; font-size: 14.5px; font-weight: 750; }
+        .ait-len span { display: block; font-size: 12.5px; color: var(--g-muted); margin-top: 3px; }
+        .ait-start { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+        .ait-start small { color: var(--g-muted); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+        .ait-start small .ic { width: 14px; height: 14px; }
+        .ait-inside { padding: 26px 26px 22px; display: flex; flex-direction: column; }
+        .ait-inside h2 { font-size: 15px; font-weight: 750; margin: 0 0 4px; }
+        .ait-inside > p { color: var(--g-muted); font-size: 13px; margin: 0 0 16px; }
+        .ait-sec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+        .ait-sec-list li { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .ait-sec-list .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .ait-sec-list li:last-child .ico { background: var(--g-spark-soft); color: var(--ws-accent-text); }
+        .ait-sec-list b { display: block; font-size: 13.5px; font-weight: 700; }
+        .ait-sec-list span.d { display: block; font-size: 12px; color: var(--g-muted); margin-top: 1px; }
+        .ait-sec-list .n { font-size: 12px; font-weight: 700; color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .ait-note { margin-top: auto; padding-top: 16px; font-size: 12.5px; color: var(--g-muted); line-height: 1.55; display: flex; gap: 8px; }
+        .ait-note .ic { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 2px; color: var(--g-accent); }
+        .ait-history { margin-top: 20px; padding: 22px 24px; }
+        .ait-history h2 { font-size: 15px; font-weight: 750; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+        .ait-hist-row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--g-line); font-size: 13.5px; }
+        .ait-hist-row:first-of-type { border-top: 0; }
+        .ait-hist-row .when { color: var(--g-muted); font-size: 12.5px; }
+        .ait-hist-row .sc { font-weight: 800; font-variant-numeric: tabular-nums; }
+        .ait-empty { color: var(--g-muted); font-size: 13.5px; padding: 6px 0; }
+
+        /* ---- generating / grading ---- */
+        .ait-wait { max-width: 560px; margin: 6vh auto 0; padding: 34px; text-align: center; }
+        .ait-orb { width: 74px; height: 74px; margin: 0 auto 18px; border-radius: 22px; display: grid; place-items: center; color: #fff;
+            background: var(--g-accent-grad); box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--g-accent) 70%, transparent); }
+        .ait-orb .ic { width: 32px; height: 32px; }
+        .ait-wait h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px; }
+        .ait-wait p { color: var(--g-muted); margin: 0 0 22px; font-size: 14px; }
+        .ait-steps { list-style: none; padding: 0; margin: 0; text-align: left; display: grid; gap: 8px; }
+        .ait-steps li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); font-size: 13.5px; font-weight: 600; color: var(--g-muted); }
+        .ait-steps li .st { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--g-line-2); flex: 0 0 20px; position: relative; }
+        .ait-steps li.run { color: var(--g-text); }
+        .ait-steps li.run .st { border-color: var(--g-accent); border-right-color: transparent; animation: ait-spin .8s linear infinite; }
+        .ait-steps li.ok { color: var(--g-text); }
+        .ait-steps li.ok .st { border-color: var(--g-accent); background: var(--g-accent); }
+        .ait-steps li.ok .st::after { content: ''; position: absolute; left: 5px; top: 2px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+        @keyframes ait-spin { to { transform: rotate(360deg); } }
+        .ait-error { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13.5px; text-align: left; border: 1px solid #fecaca; }
+        :root[data-theme="dark"] .ait-error { background: rgba(239, 68, 68, .1); color: #fca5a5; border-color: rgba(239, 68, 68, .3); }
+
+        /* ---- the test ---- */
+        .ait-bar { position: sticky; top: calc(var(--b24-top-h) + 8px); z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 16px; }
+        .ait-bar .role { font-weight: 750; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ait-bar .grow { flex: 1; min-width: 0; }
+        .ait-progress { height: 6px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; margin-top: 6px; }
+        .ait-progress i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--g-accent-grad); transform-origin: 0 50%; transform: scaleX(0); transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
+        .ait-timer { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--g-fill-3); font-weight: 800; font-variant-numeric: tabular-nums; font-size: 15px; }
+        .ait-timer .ic { width: 16px; height: 16px; color: var(--g-muted); }
+        .ait-timer.low { background: var(--g-spark-soft); color: var(--ws-accent-text); }
+        .ait-timer.low .ic { color: currentColor; }
+        .ait-test { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+        .ait-q { padding: 28px 30px 24px; min-height: 420px; display: flex; flex-direction: column; }
+        .ait-q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .ait-q-head .num { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .ait-q-text { font-size: 19px; line-height: 1.5; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 22px; color: var(--g-text); }
+        .ait-opts { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+        .ait-opt { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; line-height: 1.45; cursor: pointer; transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease; }
+        .ait-opt:hover { border-color: color-mix(in srgb, var(--g-accent) 55%, var(--g-line-2)); background: var(--g-fill-2); }
+        .ait-opt .k { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--g-fill-3); color: var(--g-text-2); transition: background 140ms ease, color 140ms ease; }
+        .ait-opt[aria-checked="true"] { border-color: var(--g-accent); background: color-mix(in srgb, var(--g-accent-soft) 70%, var(--g-fill)); box-shadow: inset 0 0 0 1px var(--g-accent); }
+        .ait-opt[aria-checked="true"] .k { background: var(--g-accent); color: var(--ws-on-accent); }
+        .ait-q-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 24px; flex-wrap: wrap; }
+        .ait-q-foot .sp { flex: 1; }
+        .ait-flag[aria-pressed="true"] { color: var(--ws-accent-text); border-color: color-mix(in srgb, var(--g-spark) 50%, transparent); background: var(--g-spark-soft); }
+        .ait-kbd { font-size: 12px; color: var(--g-muted); }
+        .ait-kbd kbd { font: inherit; font-weight: 700; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--g-line-2); background: var(--g-fill-2); }
+        .ait-nav { padding: 18px; position: sticky; top: calc(var(--b24-top-h) + 84px); }
+        .ait-nav h3 { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g-muted); margin: 14px 0 8px; }
+        .ait-nav h3:first-child { margin-top: 0; }
+        .ait-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+        .ait-dot { height: 34px; border-radius: 8px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; position: relative; font-variant-numeric: tabular-nums; }
+        .ait-dot.done { background: var(--g-accent-soft); border-color: transparent; color: var(--g-accent-ink); }
+        .ait-dot.cur { box-shadow: 0 0 0 2px var(--g-accent); border-color: transparent; }
+        .ait-dot.flag::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--g-spark); }
+        .ait-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 11.5px; color: var(--g-muted); }
+        .ait-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+        .ait-nav .ait-btn { width: 100%; margin-top: 16px; }
+        .ait-write { padding: 28px 30px; }
+        .ait-scenario { padding: 16px 18px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); margin: 14px 0 18px; font-size: 14.5px; line-height: 1.65; color: var(--g-text-2); }
+        .ait-scenario b { color: var(--g-text); }
+        .ait-textarea { width: 100%; min-height: 260px; padding: 16px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; line-height: 1.65; resize: vertical; }
+        .ait-textarea:focus { outline: none; border-color: var(--g-accent); box-shadow: var(--g-ring); }
+        .ait-wc { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--g-muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+        .ait-wc .good { color: #047857; font-weight: 700; }
+        :root[data-theme="dark"] .ait-wc .good { color: #6ee7b7; }
+
+        /* ---- report ---- */
+        .ait-score { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: center; padding: 30px 32px; }
+        .ait-ring { position: relative; width: 200px; height: 200px; }
+        .ait-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .ait-ring .track { stroke: var(--g-fill-3); }
+        .ait-ring .val { stroke: url(#ait-grad); stroke-linecap: round; }
+        .ait-ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+        .ait-ring .mid b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .ait-ring .mid span { display: block; font-size: 12px; color: var(--g-muted); font-weight: 650; margin-top: 4px; }
+        .ait-band { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 750; }
+        .ait-band.expert, .ait-band.strong { background: #dcfce7; color: #166534; }
+        .ait-band.proficient { background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .ait-band.developing { background: #fef3c7; color: #92400e; }
+        .ait-band.foundation { background: #fee2e2; color: #991b1b; }
+        :root[data-theme="dark"] .ait-band.expert, :root[data-theme="dark"] .ait-band.strong { background: rgba(34,197,94,.14); color: #86efac; }
+        :root[data-theme="dark"] .ait-band.developing { background: rgba(245,158,11,.14); color: #fcd34d; }
+        :root[data-theme="dark"] .ait-band.foundation { background: rgba(239,68,68,.14); color: #fca5a5; }
+        .ait-score h1 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; letter-spacing: -0.035em; margin: 12px 0 8px; line-height: 1.2; }
+        .ait-score .meta { color: var(--g-muted); font-size: 13.5px; margin: 0 0 18px; }
+        .ait-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .ait-stat { padding: 12px 14px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .ait-stat span { display: block; font-size: 11.5px; font-weight: 700; color: var(--g-muted); text-transform: uppercase; letter-spacing: .06em; }
+        .ait-stat b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .ait-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+        .ait-panel { padding: 24px 26px; }
+        .ait-panel h2 { font-size: 15px; font-weight: 750; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
+        .ait-panel h2 .ic { width: 17px; height: 17px; color: var(--g-accent); }
+        .ait-secbar { margin-bottom: 14px; }
+        .ait-secbar:last-child { margin-bottom: 0; }
+        .ait-secbar .row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
+        .ait-secbar .row b { font-weight: 650; }
+        .ait-secbar .row span { color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .ait-track { height: 10px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; }
+        .ait-track i { display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+        .ait-track i.hi { background: linear-gradient(90deg, #0d9488, #10b981); }
+        .ait-track i.mid { background: linear-gradient(90deg, #0f766e, #0d9488); }
+        .ait-track i.lo { background: linear-gradient(90deg, #f59e0b, #ea580c); }
+        .ait-summary { font-size: 14.5px; line-height: 1.7; color: var(--g-text-2); margin: 0; }
+        .ait-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .ait-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--g-text-2); }
+        .ait-list li::before { content: ''; width: 22px; height: 22px; border-radius: 7px; background: var(--g-accent-soft) var(--mark) center / 13px no-repeat; }
+        .ait-list.good li::before { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+        .ait-list.focus li::before { background-color: var(--g-spark-soft); --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c2410c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E"); }
+        .ait-list.plan { counter-reset: step; }
+        .ait-list.plan li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--g-accent-ink); background-image: none; }
+        .ait-subh { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g-muted); margin: 20px 0 10px; }
+        .ait-wscore { display: flex; align-items: baseline; gap: 4px; font-weight: 800; }
+        .ait-wscore b { font-size: 34px; letter-spacing: -0.04em; }
+        .ait-wscore span { color: var(--g-muted); font-size: 15px; }
+        .ait-review { margin-top: 16px; padding: 8px 0; }
+        .ait-review > h2 { padding: 16px 26px 8px; margin: 0; font-size: 15px; font-weight: 750; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .ait-rq { border-top: 1px solid var(--g-line); }
+        .ait-rq > button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 14px 26px; background: none; border: 0; text-align: left; font: inherit; color: var(--g-text); cursor: pointer; font-size: 14px; }
+        .ait-rq > button:hover { background: var(--g-fill-2); }
+        .ait-rq .mark { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+        .ait-rq .mark.y { background: #dcfce7; color: #166534; }
+        .ait-rq .mark.n { background: #fee2e2; color: #991b1b; }
+        :root[data-theme="dark"] .ait-rq .mark.y { background: rgba(34,197,94,.14); color: #86efac; }
+        :root[data-theme="dark"] .ait-rq .mark.n { background: rgba(239,68,68,.14); color: #fca5a5; }
+        .ait-rq .chev { width: 16px; height: 16px; color: var(--g-muted); transition: transform 200ms ease; }
+        .ait-rq.open .chev { transform: rotate(90deg); }
+        .ait-rq .body { padding: 0 26px 18px 66px; font-size: 13.5px; line-height: 1.6; color: var(--g-text-2); overflow: hidden; }
+        .ait-rq .ans { display: grid; gap: 6px; margin-bottom: 10px; }
+        .ait-rq .ans div { padding: 8px 12px; border-radius: 9px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .ait-rq .ans .right { border-color: color-mix(in srgb, #10b981 50%, transparent); background: color-mix(in srgb, #10b981 9%, var(--g-fill)); }
+        .ait-rq .ans .wrong { border-color: color-mix(in srgb, #ef4444 45%, transparent); background: color-mix(in srgb, #ef4444 7%, var(--g-fill)); }
+        .ait-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+        @media (max-width: 1024px) {
+            .ait-hero, .ait-cols { grid-template-columns: minmax(0, 1fr); }
+            .ait-test { grid-template-columns: minmax(0, 1fr); }
+            .ait-nav { position: static; }
+            .ait-grid { grid-template-columns: repeat(10, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .ait-intro, .ait-inside, .ait-q, .ait-write, .ait-panel { padding: 20px 18px; }
+            .ait-lengths { grid-template-columns: minmax(0, 1fr); }
+            .ait-score { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 24px 18px; }
+            .ait-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ait-grid { grid-template-columns: repeat(6, 1fr); }
+            .ait-q-text { font-size: 17px; }
+            .ait-bar { flex-wrap: wrap; }
+            .ait-kbd { display: none; }
+            .ait-rq > button { padding: 14px 18px; }
+            .ait-rq .body { padding: 0 18px 16px 18px; }
+            .ait-hist-row { grid-template-columns: 1fr auto; }
+            .ait-hist-row .when { grid-column: 1 / -1; }
+        }
+        @media print {
+            .ait-actions, .ait-bar, .ws-side, .ws-top, .ws-rail { display: none !important; }
+            .ait-rq .body { display: block !important; }
+        }
+    </style>
+</head>
+<body data-ws-page="aitest" class="ws-app ws-corporate ws-b24">
+<main class="ait" id="ait" aria-live="polite">
+
+    <!-- 1. Setup -->
+    <section id="v-setup" aria-labelledby="ait-title">
+        <div class="ait-hero">
+            <div class="ait-card ait-intro" data-fx="rise">
+                <span class="ait-eyebrow"><span class="ic ic-sparkle" aria-hidden="true"></span>AI skills assessment</span>
+                <h1 id="ait-title">A complete check of your skills, built for your role</h1>
+                <p class="lead">Five timed sections and a short written task, generated fresh by AI for the role you choose. You get a scored report with strengths, gaps and a 30-day plan.</p>
+
+                <form id="ait-form" novalidate>
+                    <div class="ait-field">
+                        <label class="ait-label" for="ait-role">Role to assess</label>
+                        <input class="ait-input" id="ait-role" name="role" maxlength="80" autocomplete="organization-title" placeholder="e.g. Sales executive" list="ait-role-list" required>
+                        <datalist id="ait-role-list"></datalist>
+                        <div class="ait-chips" id="ait-role-chips" role="group" aria-label="Common roles"></div>
+                    </div>
+                    <div class="ait-field">
+                        <label class="ait-label" for="ait-focus">Skills to emphasise <span style="font-weight:500;color:var(--g-muted)">(optional)</span></label>
+                        <input class="ait-input" id="ait-focus" name="focus" maxlength="160" placeholder="e.g. Excel, negotiation, customer handling">
+                    </div>
+                    <div class="ait-field">
+                        <span class="ait-label" id="ait-level-l">Seniority</span>
+                        <div class="ait-seg" role="radiogroup" aria-labelledby="ait-level-l" id="ait-level">
+                            <span class="thumb" aria-hidden="true"></span>
+                            <button type="button" role="radio" data-v="entry">Entry</button>
+                            <button type="button" role="radio" data-v="mid">Mid level</button>
+                            <button type="button" role="radio" data-v="senior">Senior</button>
+                        </div>
+                    </div>
+                    <div class="ait-field">
+                        <span class="ait-label" id="ait-len-l">Length</span>
+                        <div class="ait-lengths" role="radiogroup" aria-labelledby="ait-len-l" id="ait-length">
+                            <button type="button" class="ait-len" role="radio" data-v="quick"><b>Quick</b><span>15 questions · 15 min</span></button>
+                            <button type="button" class="ait-len" role="radio" data-v="standard"><b>Standard</b><span>20 questions · 25 min</span></button>
+                            <button type="button" class="ait-len" role="radio" data-v="full"><b>Full</b><span>30 questions · 40 min</span></button>
+                        </div>
+                    </div>
+                    <p class="ait-error" id="ait-setup-error" role="alert" hidden></p>
+                    <div class="ait-start">
+                        <button type="submit" class="ait-btn primary lg" id="ait-start"><span class="ic ic-sparkle" aria-hidden="true"></span>Generate my assessment</button>
+                        <small><span class="ic ic-clock" aria-hidden="true"></span>The timer starts when the first question appears.</small>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="ait-card ait-inside" data-fx="rise" aria-labelledby="ait-inside-h">
+                <h2 id="ait-inside-h">What's inside</h2>
+                <p>Every section is written for your role and seniority.</p>
+                <ul class="ait-sec-list">
+                    <li><span class="ico"><span class="ic ic-chart"></span></span><span><b>Quantitative aptitude</b><span class="d">Percentages, ratios, data</span></span><span class="n" data-per></span></li>
+                    <li><span class="ico"><span class="ic ic-target"></span></span><span><b>Logical reasoning</b><span class="d">Patterns, deductions, puzzles</span></span><span class="n" data-per></span></li>
+                    <li><span class="ico"><span class="ic ic-chat"></span></span><span><b>Verbal and communication</b><span class="d">Grammar, clarity, comprehension</span></span><span class="n" data-per></span></li>
+                    <li><span class="ico"><span class="ic ic-briefcase"></span></span><span><b>Role knowledge</b><span class="d">Tools, terms and practice</span></span><span class="n" data-per></span></li>
+                    <li><span class="ico"><span class="ic ic-users"></span></span><span><b>Workplace judgement</b><span class="d">Realistic scenarios</span></span><span class="n" data-per></span></li>
+                    <li><span class="ico"><span class="ic ic-pen"></span></span><span><b>Written task</b><span class="d">Marked by AI against a rubric</span></span><span class="n">1</span></li>
+                </ul>
+                <p class="ait-note"><span class="ic ic-shield" aria-hidden="true"></span><span>Answers are checked on the server, not in your browser. Leaving this tab during the test is noted on your report.</span></p>
+            </aside>
+        </div>
+
+        <section class="ait-card ait-history" aria-labelledby="ait-hist-h" data-fx="rise">
+            <h2 id="ait-hist-h">Your past assessments</h2>
+            <div id="ait-history"><p class="ait-empty">Loading…</p></div>
+        </section>
+    </section>
+
+    <!-- 2. Generating / grading -->
+    <section id="v-wait" hidden>
+        <div class="ait-card ait-wait">
+            <div class="ait-orb" id="ait-orb"><span class="ic ic-sparkle" aria-hidden="true"></span></div>
+            <h2 id="ait-wait-title">Building your assessment</h2>
+            <p id="ait-wait-sub">Writing questions for your role. This takes about 10 to 20 seconds.</p>
+            <ol class="ait-steps" id="ait-steps"></ol>
+            <div class="ait-error" id="ait-wait-error" role="alert" hidden></div>
+            <div class="ait-actions" id="ait-wait-actions" hidden style="justify-content:center">
+                <button type="button" class="ait-btn" id="ait-wait-back">Back</button>
+                <button type="button" class="ait-btn primary" id="ait-wait-retry">Try again</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. The test -->
+    <section id="v-test" hidden>
+        <div class="ait-card ait-bar">
+            <div class="grow">
+                <div class="role" id="ait-bar-role"></div>
+                <div class="ait-progress" aria-hidden="true"><i id="ait-bar-prog"></i></div>
+            </div>
+            <span class="ait-pill accent" id="ait-bar-count"></span>
+            <span class="ait-timer" id="ait-timer" role="timer" aria-label="Time left"><span class="ic ic-clock" aria-hidden="true"></span><span id="ait-time">--:--</span></span>
+        </div>
+        <div class="ait-test">
+            <div>
+                <article class="ait-card ait-q" id="ait-q" aria-labelledby="ait-q-text">
+                    <div class="ait-q-head">
+                        <span class="ait-pill accent" id="ait-q-sec"></span>
+                        <span class="ait-pill" id="ait-q-skill" hidden></span>
+                        <span class="num" id="ait-q-num"></span>
+                    </div>
+                    <div id="ait-q-body">
+                        <p class="ait-q-text" id="ait-q-text"></p>
+                        <div class="ait-opts" id="ait-opts" role="radiogroup" aria-labelledby="ait-q-text"></div>
+                    </div>
+                    <div class="ait-q-foot">
+                        <button type="button" class="ait-btn" id="ait-prev"><span class="ic ic-arrow" style="transform:scaleX(-1)" aria-hidden="true"></span>Previous</button>
+                        <button type="button" class="ait-btn ait-flag" id="ait-flag" aria-pressed="false"><span class="ic ic-flag" aria-hidden="true"></span>Flag</button>
+                        <span class="sp"></span>
+                        <span class="ait-kbd"><kbd>A</kbd>–<kbd>D</kbd> answer · <kbd>←</kbd><kbd>→</kbd> move</span>
+                        <button type="button" class="ait-btn primary" id="ait-next">Next<span class="ic ic-arrow" aria-hidden="true"></span></button>
+                    </div>
+                </article>
+                <article class="ait-card ait-write" id="ait-write" hidden aria-labelledby="ait-w-title">
+                    <div class="ait-q-head"><span class="ait-pill spark">Written task</span><span class="num">Marked by AI · 20% of your score</span></div>
+                    <h2 id="ait-w-title" style="font-size:20px;font-weight:800;letter-spacing:-.03em;margin:0"></h2>
+                    <div class="ait-scenario"><p style="margin:0 0 10px" id="ait-w-scenario"></p><p style="margin:0"><b>Your task: </b><span id="ait-w-ask"></span></p></div>
+                    <label class="ait-label" for="ait-answer">Your answer</label>
+                    <textarea class="ait-textarea" id="ait-answer" maxlength="6000" placeholder="Write your answer here…"></textarea>
+                    <div class="ait-wc"><span id="ait-wc">0 words</span><span>Aim for 120 to 250 words</span></div>
+                    <div class="ait-q-foot">
+                        <button type="button" class="ait-btn" id="ait-w-back"><span class="ic ic-arrow" style="transform:scaleX(-1)" aria-hidden="true"></span>Back to questions</button>
+                        <span class="sp"></span>
+                        <button type="button" class="ait-btn primary" id="ait-submit"><span class="ic ic-check" aria-hidden="true"></span>Submit assessment</button>
+                    </div>
+                </article>
+            </div>
+            <aside class="ait-card ait-nav" aria-label="Questions">
+                <div id="ait-navgrid"></div>
+                <div class="ait-legend"><span><i style="background:var(--g-accent-soft)"></i>Answered</span><span><i style="background:var(--g-spark)"></i>Flagged</span><span><i style="box-shadow:inset 0 0 0 2px var(--g-accent)"></i>Current</span></div>
+                <button type="button" class="ait-btn" id="ait-go-write"><span class="ic ic-pen" aria-hidden="true"></span>Written task</button>
+            </aside>
+        </div>
+    </section>
+
+    <!-- 4. Report -->
+    <section id="v-report" hidden aria-labelledby="ait-r-head"></section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ait-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0f766e"/></linearGradient></defs></svg>
+
+<script src="/ui/shell.js"></script>
+<script>WSShell.mount({ active: 'aitest', crumb: 'AI skills assessment', layout: 'b24' });</script>
+<script src="/ui/vendor/supabase-js.js"></script>
+<script src="/presence.js"></script>
+<script src="/notifications.js"></script>
+<script>
+(function () {
+    'use strict';
+    var ROLES = ['Sales executive', 'Customer support', 'Accountant', 'Marketing executive', 'HR executive', 'Operations', 'Software developer', 'Data analyst', 'Office administrator', 'Team lead'];
+    var PER = { quick: 3, standard: 4, full: 6 };
+    var STORE = 'ws-aitest-v1';
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var fx = function () { return window.WSFx && !window.WSFx.reduced && window.WSFx.animate ? window.WSFx : null; };
+
+    var sb = null, me = null;
+    var setup = { role: '', focus: '', level: 'mid', length: 'standard' };
+    var T = null;          // the running test: { token, setup, sections, questions, writing, choices, flags, at, deadline, startedAt, away }
+    var timer = null;
+
+    /* ---------------------------------------------------------------- data */
+    async function client() {
+        if (sb) return sb;
+        for (var i = 0; i < 100 && !(window.supabase && window.supabase.createClient); i++) await new Promise(function (r) { setTimeout(r, 100); });
+        sb = window.__WS_SB__ || window.__WS_PRESENCE_SB__ || null;
+        if (!sb) {
+            var cfg = await (await fetch('/api/config')).json();
+            if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) throw new Error('Sign-in is not configured.');
+            sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+            window.__WS_SB__ = sb;
+        }
+        return sb;
+    }
+    async function session() {
+        var c = await client();
+        var s = (await c.auth.getSession()).data.session;
+        if (s) me = s.user;
+        return s;
+    }
+    async function api(body) {
+        var s = await session();
+        var r = await fetch('/api/quiz', {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, s ? { Authorization: 'Bearer ' + s.access_token } : {}),
+            body: JSON.stringify(body)
+        });
+        var data = null;
+        try { data = await r.json(); } catch (e) { /* not JSON */ }
+        if (!r.ok) {
+            var err = new Error((data && data.message) || 'The AI service is not available right now. Please try again.');
+            err.status = r.status; throw err;
+        }
+        return data;
+    }
+    function save() { try { if (T) sessionStorage.setItem(STORE, JSON.stringify(T)); else sessionStorage.removeItem(STORE); } catch (e) { /* private mode */ } }
+    function restore() { try { var t = JSON.parse(sessionStorage.getItem(STORE) || 'null'); return t && t.token && t.deadline > Date.now() ? t : null; } catch (e) { return null; } }
+
+    /* ---------------------------------------------------------------- views */
+    function show(id) {
+        ['v-setup', 'v-wait', 'v-test', 'v-report'].forEach(function (v) { $(v).hidden = v !== id; });
+        var el = $(id), F = fx();
+        if (F) F.animate(el, { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] }, { duration: 0.36, ease: F.ease }).finished.then(function () { el.style.transform = ''; el.style.opacity = ''; });
+        window.scrollTo(0, 0);
+    }
+
+    /* ---------------------------------------------------------------- setup */
+    function pick(group, v) {
+        var btns = group.querySelectorAll('[role="radio"]'), idx = 0;
+        btns.forEach(function (b, i) { var on = b.dataset.v === v; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; if (on) idx = i; });
+        var thumb = group.querySelector('.thumb');
+        if (thumb) {
+            thumb.style.width = 'calc((100% - 16px) / 3)';
+            var target = 'translateX(calc(' + idx + ' * (100% + 4px)))';
+            var F = fx();
+            if (F && thumb.dataset.ready) F.animate(thumb, { transform: target }, F.spring); else thumb.style.transform = target;
+            thumb.dataset.ready = '1';
+        }
+    }
+    function radioKeys(group, key) {
+        group.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (!b) return; setup[key] = b.dataset.v; pick(group, b.dataset.v); perCounts(); });
+        group.addEventListener('keydown', function (e) {
+            if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key) < 0) return;
+            e.preventDefault();
+            var btns = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
+            var i = btns.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
+            i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
+            setup[key] = btns[i].dataset.v; pick(group, btns[i].dataset.v); btns[i].focus(); perCounts();
+        });
+    }
+    function perCounts() { document.querySelectorAll('[data-per]').forEach(function (n) { n.textContent = PER[setup.length]; }); }
+    function chips() {
+        $('ait-role-list').innerHTML = ROLES.map(function (r) { return '<option value="' + esc(r) + '">'; }).join('');
+        $('ait-role-chips').innerHTML = ROLES.slice(0, 8).map(function (r) { return '<button type="button" class="ait-chip" aria-pressed="false" data-role="' + esc(r) + '">' + esc(r) + '</button>'; }).join('');
+        var sync = function () { var v = $('ait-role').value.trim().toLowerCase(); $('ait-role-chips').querySelectorAll('.ait-chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.role.toLowerCase() === v)); }); };
+        $('ait-role-chips').addEventListener('click', function (e) { var c = e.target.closest('.ait-chip'); if (!c) return; $('ait-role').value = c.dataset.role; sync(); $('ait-setup-error').hidden = true; });
+        $('ait-role').addEventListener('input', function () { sync(); $('ait-setup-error').hidden = true; });
+    }
+
+    async function loadHistory() {
+        var host = $('ait-history');
+        try {
+            var s = await session();
+            if (!s) { host.innerHTML = '<p class="ait-empty">Sign in to see your past assessments.</p>'; return; }
+            var r = await sb.from('quiz_results').select('category_label, ai_topic, accuracy, score, total, difficulty, created_at').eq('user_id', s.user.id).eq('category', 'ai-assessment').order('created_at', { ascending: false }).limit(8);
+            if (r.error) throw r.error;
+            if (!r.data || !r.data.length) { host.innerHTML = '<p class="ait-empty">No assessments yet. Your results will appear here.</p>'; return; }
+            host.innerHTML = r.data.map(function (x) {
+                var b = band(x.accuracy || 0);
+                return '<div class="ait-hist-row"><div><b>' + esc(x.ai_topic || x.category_label || 'Assessment') + '</b> <span class="ait-pill" style="margin-left:6px">' + esc(levelLabel(x.difficulty)) + '</span><div class="when">' +
+                    esc(new Date(x.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (x.score || 0) + '/' + (x.total || 0) + ' questions right</div></div>' +
+                    '<span class="ait-band ' + b.key + '">' + esc(b.label) + '</span><span class="sc">' + (x.accuracy || 0) + '%</span></div>';
+            }).join('');
+        } catch (e) {
+            host.innerHTML = '<p class="ait-empty">Past assessments could not be loaded.</p>';
+        }
+    }
+    function levelLabel(l) { return { entry: 'Entry', mid: 'Mid level', senior: 'Senior' }[l] || 'Mid level'; }
+    function band(p) {
+        if (p >= 85) return { key: 'expert', label: 'Outstanding' };
+        if (p >= 70) return { key: 'strong', label: 'Strong' };
+        if (p >= 55) return { key: 'proficient', label: 'Proficient' };
+        if (p >= 40) return { key: 'developing', label: 'Developing' };
+        return { key: 'foundation', label: 'Needs development' };
+    }
+
+    /* ---------------------------------------------------------- generating */
+    var STEPS = ['Quantitative aptitude', 'Logical reasoning', 'Verbal and communication', 'Role knowledge', 'Workplace judgement', 'Written task'];
+    var stepTimer = null, pulse = null;
+    function waitView(kind) {
+        var grading = kind === 'grade';
+        $('ait-wait-title').textContent = grading ? 'Marking your assessment' : 'Building your assessment';
+        $('ait-wait-sub').textContent = grading ? 'Scoring every section and reading your written answer.' : 'Writing questions for ' + setup.role + '. This takes about 10 to 20 seconds.';
+        var steps = grading ? ['Scoring the multiple-choice sections', 'Marking the written task', 'Writing your report'] : STEPS;
+        $('ait-steps').innerHTML = steps.map(function (s) { return '<li><span class="st" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
+        $('ait-wait-error').hidden = true; $('ait-wait-actions').hidden = true;
+        show('v-wait');
+        var lis = $('ait-steps').querySelectorAll('li'), i = 0;
+        lis[0].classList.add('run');
+        var F = fx();
+        if (F) {
+            F.animate(lis, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0px)'] }, { duration: 0.3, delay: F.stagger(0.05) });
+            if (pulse) pulse.stop();
+            pulse = F.animate($('ait-orb'), { transform: ['scale(1)', 'scale(1.06)', 'scale(1)'] }, { duration: 1.6, repeat: Infinity, ease: 'easeInOut' });
+        }
+        clearInterval(stepTimer);
+        stepTimer = setInterval(function () {
+            if (i >= lis.length - 1) return;
+            lis[i].classList.remove('run'); lis[i].classList.add('ok');
+            i++; lis[i].classList.add('run');
+        }, grading ? 1400 : 2300);
+    }
+    function waitDone() {
+        clearInterval(stepTimer);
+        if (pulse) { pulse.stop(); pulse = null; }
+        $('ait-steps').querySelectorAll('li').forEach(function (li) { li.classList.remove('run'); li.classList.add('ok'); });
+    }
+    function waitFail(msg, retry) {
+        clearInterval(stepTimer);
+        if (pulse) { pulse.stop(); pulse = null; }
+        $('ait-steps').querySelectorAll('li.run').forEach(function (li) { li.classList.remove('run'); });
+        $('ait-wait-error').textContent = msg; $('ait-wait-error').hidden = false;
+        $('ait-wait-actions').hidden = false;
+        $('ait-wait-retry').onclick = retry;
+    }
+
+    async function generate() {
+        setup.role = $('ait-role').value.trim();
+        setup.focus = $('ait-focus').value.trim();
+        if (!setup.role) {
+            $('ait-setup-error').textContent = 'Enter the role you want to be assessed for, or pick one below the field.';
+            $('ait-setup-error').hidden = false; $('ait-role').focus(); return;
+        }
+        waitView('make');
+        try {
+            var t = await api({ mode: 'assessment', role: setup.role, focus: setup.focus, level: setup.level, length: setup.length });
+            waitDone();
+            await new Promise(function (r) { setTimeout(r, 450); });
+            T = { token: t.token, setup: t.setup, sections: t.sections, questions: t.questions, writing: t.writing,
+                  choices: t.questions.map(function () { return null; }), flags: [], at: 0, answer: '',
+                  startedAt: Date.now(), deadline: Date.now() + t.setup.minutes * 60000, away: 0 };
+            save();
+            startTest();
+        } catch (e) {
+            waitFail(e.message, generate);
+        }
+    }
+
+    /* ---------------------------------------------------------------- test */
+    function secName(key) { var s = T.sections.filter(function (x) { return x.key === key; })[0]; return s ? s.name : ''; }
+    function answered() { return T.choices.filter(function (c) { return c !== null; }).length; }
+    function startTest() {
+        $('ait-bar-role').textContent = T.setup.role + ' · ' + T.setup.levelLabel;
+        $('ait-go-write').hidden = !T.writing;
+        if (T.writing) {
+            $('ait-w-title').textContent = T.writing.title;
+            $('ait-w-scenario').textContent = T.writing.scenario;
+            $('ait-w-ask').textContent = T.writing.ask;
+            $('ait-answer').value = T.answer || '';
+            wordCount();
+        }
+        show('v-test');
+        renderQ(T.at === 'write' ? 0 : T.at, 0);
+        if (T.at === 'write') openWriting();
+        clearInterval(timer);
+        timer = setInterval(tick, 1000); tick();
+    }
+    function tick() {
+        if (!T) return;
+        var left = Math.max(0, T.deadline - Date.now());
+        var m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+        $('ait-time').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        $('ait-timer').classList.toggle('low', left < 120000);
+        if (left <= 0) { clearInterval(timer); submit(true); }
+    }
+    function renderNav() {
+        var html = '', n = 0;
+        T.sections.forEach(function (s) {
+            html += '<h3>' + esc(s.name) + '</h3><div class="ait-grid">';
+            for (var i = 0; i < s.count; i++, n++) {
+                var cls = 'ait-dot' + (T.choices[n] !== null ? ' done' : '') + (T.flags.indexOf(n) >= 0 ? ' flag' : '') + (n === T.at ? ' cur' : '');
+                html += '<button type="button" class="' + cls + '" data-q="' + n + '" aria-label="Question ' + (n + 1) + (T.choices[n] !== null ? ', answered' : '') + (T.flags.indexOf(n) >= 0 ? ', flagged' : '') + '"' + (n === T.at ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
+            }
+            html += '</div>';
+        });
+        $('ait-navgrid').innerHTML = html;
+        $('ait-bar-count').textContent = answered() + ' / ' + T.questions.length + ' answered';
+        $('ait-bar-prog').style.transform = 'scaleX(' + (answered() / T.questions.length) + ')';
+    }
+    function renderQ(i, dir) {
+        T.at = i; save();
+        $('ait-q').hidden = false; $('ait-write').hidden = true;
+        var q = T.questions[i];
+        $('ait-q-sec').textContent = secName(q.section);
+        $('ait-q-skill').textContent = q.skill || ''; $('ait-q-skill').hidden = !q.skill;
+        $('ait-q-num').textContent = 'Question ' + (i + 1) + ' of ' + T.questions.length;
+        $('ait-q-text').textContent = q.q;
+        $('ait-opts').innerHTML = q.options.map(function (o, k) {
+            var on = T.choices[i] === k;
+            return '<button type="button" class="ait-opt" role="radio" aria-checked="' + on + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"><span class="k">' + 'ABCD'[k] + '</span><span>' + esc(o) + '</span></button>';
+        }).join('');
+        $('ait-prev').disabled = i === 0;
+        var last = i === T.questions.length - 1;
+        $('ait-next').innerHTML = last ? (T.writing ? 'Written task<span class="ic ic-arrow" aria-hidden="true"></span>' : '<span class="ic ic-check" aria-hidden="true"></span>Submit') : 'Next<span class="ic ic-arrow" aria-hidden="true"></span>';
+        $('ait-flag').setAttribute('aria-pressed', String(T.flags.indexOf(i) >= 0));
+        renderNav();
+        var F = fx();
+        if (F && dir) {
+            var body = $('ait-q-body');
+            F.animate(body, { opacity: [0, 1], transform: ['translateX(' + (dir > 0 ? 24 : -24) + 'px)', 'translateX(0px)'] }, { duration: 0.28, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
+            F.animate($('ait-opts').children, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0px)'] }, { duration: 0.24, delay: F.stagger(0.035, { startDelay: 0.06 }) });
+        }
+    }
+    function choose(k) {
+        var i = T.at;
+        T.choices[i] = k; save();
+        $('ait-opts').querySelectorAll('.ait-opt').forEach(function (b) { var on = Number(b.dataset.k) === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        var F = fx(), sel = $('ait-opts').querySelector('[aria-checked="true"] .k');
+        if (F && sel) F.animate(sel, { transform: ['scale(0.8)', 'scale(1)'] }, { type: 'spring', stiffness: 600, damping: 18 });
+        renderNav();
+    }
+    function go(delta) {
+        if (T.at === 'write') return;
+        var n = T.at + delta;
+        if (n < 0) return;
+        if (n >= T.questions.length) { if (T.writing) openWriting(); else submit(false); return; }
+        renderQ(n, delta);
+    }
+    function openWriting() {
+        T.at = 'write'; save();
+        $('ait-q').hidden = true; $('ait-write').hidden = false;
+        renderNav();
+        var F = fx();
+        if (F) F.animate($('ait-write'), { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] }, { duration: 0.3, ease: F.ease }).finished.then(function () { $('ait-write').style.transform = ''; });
+        $('ait-answer').focus({ preventScroll: true });
+    }
+    function words(s) { return String(s || '').trim().split(/\s+/).filter(Boolean).length; }
+    function wordCount() {
+        var n = words($('ait-answer').value);
+        $('ait-wc').textContent = n + (n === 1 ? ' word' : ' words');
+        $('ait-wc').className = n >= 120 && n <= 250 ? 'good' : '';
+    }
+
+    async function submit(auto) {
+        if (!T || T.submitting) return;
+        var missing = T.questions.length - answered();
+        var noWriting = T.writing && words($('ait-answer').value) < 20;
+        if (!auto) {
+            var msg = [];
+            if (missing) msg.push(missing + (missing === 1 ? ' question is' : ' questions are') + ' unanswered.');
+            if (noWriting) msg.push('Your written answer is very short or empty.');
+            var ok = await window.wsDialog.confirm({
+                icon: '✓', title: 'Submit your assessment?',
+                message: (msg.length ? msg.join(' ') + ' ' : '') + 'You cannot change your answers after submitting.',
+                okText: 'Submit', cancelText: 'Keep working'
+            });
+            if (!ok) return;
+        }
+        T.submitting = true;
+        T.answer = $('ait-answer').value;
+        clearInterval(timer);
+        var timeSec = Math.round((Date.now() - T.startedAt) / 1000);
+        waitView('grade');
+        try {
+            var r = await api({ mode: 'grade', token: T.token, choices: T.choices, answer: T.answer });
+            waitDone();
+            await new Promise(function (res) { setTimeout(res, 400); });
+            var result = { r: r, questions: T.questions, choices: T.choices, answer: T.answer, timeSec: timeSec, away: T.away, auto: !!auto };
+            var done = T; T = null; save();
+            report(result);
+            store(result, done);
+        } catch (e) {
+            T.submitting = false;
+            waitFail(e.message + ' Your answers are kept.', function () { submit(true); });
+            $('ait-wait-back').onclick = function () { startTest(); };
+        }
+    }
+    async function store(res) {
+        try {
+            var s = await session(); if (!s) return;
+            var r = res.r;
+            await sb.from('quiz_results').insert({
+                user_id: s.user.id,
+                full_name: (s.user.user_metadata && s.user.user_metadata.full_name) || s.user.email.split('@')[0],
+                email: s.user.email,
+                category: 'ai-assessment',
+                category_label: 'AI assessment: ' + r.setup.role,
+                score: r.right, total: r.total, accuracy: r.overall,
+                time_sec: res.timeSec, difficulty: r.setup.level,
+                violations: res.away || 0, auto_submitted: res.auto,
+                ai_generated: true, ai_topic: r.setup.role
+            });
+        } catch (e) { console.warn('[aitest] result not saved', e); }
+    }
+
+    /* -------------------------------------------------------------- report */
+    function list(items, cls) { return items && items.length ? '<ul class="ait-list ' + cls + '">' + items.map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '<p class="ait-empty">Not available.</p>'; }
+    function fmtTime(s) { var m = Math.floor(s / 60); return m + 'm ' + (s % 60) + 's'; }
+    function report(res) {
+        var r = res.r, rep = r.report, w = r.writing;
+        var C = 2 * Math.PI * 88;
+        var html =
+            '<div class="ait-card ait-score">' +
+                '<div class="ait-ring" role="img" aria-label="Overall score ' + r.overall + ' percent"><svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/>' +
+                    '<circle class="val" id="ait-ring-val" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - r.overall / 100)) + '"/></svg>' +
+                    '<div class="mid"><div><b id="ait-ring-n">' + r.overall + '</b><span>overall %</span></div></div></div>' +
+                '<div>' +
+                    '<span class="ait-band ' + r.band.key + '">' + esc(r.band.label) + '</span>' +
+                    '<h1 id="ait-r-head">' + esc(rep && rep.headline ? rep.headline : 'Your assessment results') + '</h1>' +
+                    '<p class="meta">' + esc(r.setup.role) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + '</p>' +
+                    '<div class="ait-stats">' +
+                        '<div class="ait-stat"><span>Questions</span><b>' + r.right + '/' + r.total + '</b></div>' +
+                        '<div class="ait-stat"><span>Written</span><b>' + (w ? w.score + '/10' : '—') + '</b></div>' +
+                        '<div class="ait-stat"><span>Time</span><b>' + fmtTime(res.timeSec) + '</b></div>' +
+                        '<div class="ait-stat"><span>Tab switches</span><b>' + (res.away || 0) + '</b></div>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="ait-cols">' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-chart" aria-hidden="true"></span>Section breakdown</h2>' +
+                    r.sections.map(function (s) {
+                        var c = s.pct >= 70 ? 'hi' : s.pct >= 45 ? 'mid' : 'lo';
+                        return '<div class="ait-secbar"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.right + '/' + s.total + ' · ' + s.pct + '%</span></div><div class="ait-track"><i class="' + c + '" style="--p:' + (s.pct / 100) + '"></i></div></div>';
+                    }).join('') +
+                '</section>' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-sparkle" aria-hidden="true"></span>AI summary</h2>' +
+                    (rep ? '<p class="ait-summary">' + esc(rep.summary) + '</p>' : '<p class="ait-empty">The AI report could not be written this time. Your scores above are final.</p>') +
+                '</section>' +
+            '</div>' +
+            (rep ? '<div class="ait-cols">' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-check" aria-hidden="true"></span>Strengths</h2>' + list(rep.strengths, 'good') +
+                    '<div class="ait-subh">Focus areas</div>' + list(rep.focus, 'focus') + '</section>' +
+                '<section class="ait-card ait-panel"><h2><span class="ic ic-calendar" aria-hidden="true"></span>Your 30-day plan</h2>' + list(rep.plan, 'plan') + '</section>' +
+            '</div>' : '') +
+            (r.task ? '<section class="ait-card ait-panel" style="margin-top:16px"><h2><span class="ic ic-pen" aria-hidden="true"></span>Written task · ' + esc(r.task.title) + '</h2>' +
+                (w ? '<div class="ait-wscore"><b>' + w.score + '</b><span>/ 10</span></div><p class="ait-summary" style="margin-top:8px">' + esc(w.feedback) + '</p>' +
+                    '<div class="ait-cols" style="margin-top:4px"><div><div class="ait-subh">What worked</div>' + list(w.strengths, 'good') + '</div><div><div class="ait-subh">To improve</div>' + list(w.improvements, 'focus') + '</div></div>'
+                   : '<p class="ait-empty">Your written answer could not be marked this time, so it is not counted in your score.</p>') +
+                '<div class="ait-subh">The rubric</div>' + list(r.task.rubric, 'plan') +
+            '</section>' : '') +
+            '<section class="ait-card ait-review" aria-labelledby="ait-rev-h"><h2 id="ait-rev-h">Answer review <button type="button" class="ait-btn ghost" id="ait-rev-all" style="min-height:34px">Expand all</button></h2>' +
+                res.questions.map(function (q, i) {
+                    var v = r.review[i] || {}, pick = res.choices[i];
+                    return '<div class="ait-rq"><button type="button" aria-expanded="false"><span class="mark ' + (v.right ? 'y' : 'n') + '" aria-label="' + (v.right ? 'Correct' : 'Incorrect') + '">' + (v.right ? '✓' : '✕') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
+                        '<div class="body" hidden><div class="ans">' +
+                            (pick === null ? '<div class="wrong">You did not answer.</div>' : '<div class="' + (v.right ? 'right' : 'wrong') + '"><b>Your answer:</b> ' + esc(q.options[pick]) + '</div>') +
+                            (v.right ? '' : '<div class="right"><b>Correct answer:</b> ' + esc(q.options[v.correct]) + '</div>') +
+                        '</div>' + esc(v.ex || '') + '</div></div>';
+                }).join('') +
+            '</section>' +
+            '<div class="ait-actions">' +
+                '<button type="button" class="ait-btn primary" id="ait-again"><span class="ic ic-refresh" aria-hidden="true"></span>Retake for ' + esc(r.setup.role) + '</button>' +
+                '<button type="button" class="ait-btn" id="ait-new"><span class="ic ic-sparkle" aria-hidden="true"></span>New assessment</button>' +
+                '<button type="button" class="ait-btn" id="ait-print"><span class="ic ic-download" aria-hidden="true"></span>Save as PDF</button>' +
+            '</div>';
+        var host = $('v-report');
+        host.innerHTML = html;
+        show('v-report');
+
+        var F = fx();
+        if (F) {
+            var ring = $('ait-ring-val'), n = $('ait-ring-n');
+            F.animate(ring, { strokeDashoffset: [C, C * (1 - r.overall / 100)] }, { duration: 1.2, ease: F.ease, delay: 0.15 });
+            F.animate(0, r.overall, { duration: 1.2, ease: F.ease, delay: 0.15, onUpdate: function (v) { n.textContent = Math.round(v); } });
+            var bars = host.querySelectorAll('.ait-track i');
+            bars.forEach(function (b, i) { F.animate(b, { transform: ['scaleX(0)', 'scaleX(' + b.style.getPropertyValue('--p') + ')'] }, { duration: 0.8, ease: F.ease, delay: 0.3 + i * 0.08 }); });
+            F.animate(host.querySelectorAll('.ait-card'), { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0px)'] }, { duration: 0.45, ease: F.ease, delay: F.stagger(0.06) });
+        }
+
+        host.addEventListener('click', function (e) {
+            var b = e.target.closest('.ait-rq > button');
+            if (b) toggleRq(b.parentElement);
+        });
+        $('ait-rev-all').onclick = function () {
+            var open = this.textContent === 'Expand all';
+            host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, open); });
+            this.textContent = open ? 'Collapse all' : 'Expand all';
+        };
+        $('ait-again').onclick = function () { setup.role = r.setup.role; setup.level = r.setup.level; setup.length = r.setup.length; $('ait-role').value = r.setup.role; generate(); };
+        $('ait-new').onclick = function () { show('v-setup'); loadHistory(); };
+        $('ait-print').onclick = function () { host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, true); }); window.print(); };
+    }
+    function toggleRq(rq, force) {
+        var body = rq.querySelector('.body'), btn = rq.querySelector('button');
+        var open = typeof force === 'boolean' ? force : body.hidden;
+        if (open === !body.hidden) return;
+        rq.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        body.hidden = !open;
+        var F = fx();
+        if (F && open) F.animate(body, { opacity: [0, 1], transform: ['translateY(-4px)', 'translateY(0px)'] }, { duration: 0.22, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
+    }
+
+    /* ---------------------------------------------------------------- wiring */
+    function wire() {
+        chips();
+        radioKeys($('ait-level'), 'level'); radioKeys($('ait-length'), 'length');
+        pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); perCounts();
+        $('ait-form').addEventListener('submit', function (e) { e.preventDefault(); generate(); });
+        $('ait-wait-back').onclick = function () { show('v-setup'); };
+        $('ait-prev').onclick = function () { go(-1); };
+        $('ait-next').onclick = function () { go(1); };
+        $('ait-flag').onclick = function () {
+            var i = T.at, at = T.flags.indexOf(i);
+            if (at >= 0) T.flags.splice(at, 1); else T.flags.push(i);
+            this.setAttribute('aria-pressed', String(at < 0)); save(); renderNav();
+        };
+        $('ait-opts').addEventListener('click', function (e) { var b = e.target.closest('.ait-opt'); if (b) choose(Number(b.dataset.k)); });
+        $('ait-opts').addEventListener('keydown', function (e) {
+            if (['ArrowDown', 'ArrowUp'].indexOf(e.key) < 0) return;
+            e.preventDefault();
+            var cur = T.choices[T.at] === null ? -1 : T.choices[T.at];
+            var k = e.key === 'ArrowDown' ? (cur + 1) % 4 : (cur + 3) % 4;
+            choose(k); $('ait-opts').querySelector('[data-k="' + k + '"]').focus();
+        });
+        $('ait-navgrid').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; var n = Number(b.dataset.q); renderQ(n, T.at === 'write' ? 1 : (n > T.at ? 1 : -1)); });
+        $('ait-go-write').onclick = openWriting;
+        $('ait-w-back').onclick = function () { renderQ(T.questions.length - 1, -1); };
+        $('ait-answer').addEventListener('input', function () { wordCount(); T.answer = this.value; save(); });
+        $('ait-submit').onclick = function () { submit(false); };
+        document.addEventListener('keydown', function (e) {
+            if ($('v-test').hidden || !T || T.at === 'write' || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.target.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('#ws-dialog-overlay.show')) return;
+            var k = 'abcd1234'.indexOf(e.key.toLowerCase());
+            if (k >= 0) { e.preventDefault(); choose(k % 4); return; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+            else if (e.key.toLowerCase() === 'f') $('ait-flag').click();
+        });
+        // Leaving the tab during the test is noted on the report.
+        document.addEventListener('visibilitychange', function () { if (document.hidden && T && !$('v-test').hidden) { T.away = (T.away || 0) + 1; save(); } });
+        window.addEventListener('beforeunload', function (e) { if (T && !$('v-test').hidden) { e.preventDefault(); e.returnValue = ''; } });
+    }
+
+    wire();
+    var resumed = restore();
+    if (resumed) { T = resumed; T.submitting = false; setup = Object.assign(setup, { role: T.setup.role, level: T.setup.level, length: T.setup.length }); startTest(); }
+    loadHistory();
+})();
+</script>
+</body>
+</html>

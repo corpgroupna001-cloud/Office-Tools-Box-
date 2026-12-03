@@ -2,7 +2,7 @@
   "name": "worksuite",
   "version": "1.0.0",
   "private": true,
-  "description": "WorkSuite \u2014 internal productivity tools (Vercel + Supabase).",
+  "description": "WorkSuite — internal productivity tools (Vercel + Supabase).",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "smoke:ui": "node tests/ui-smoke/smoke.js",
@@ -30,6 +30,7 @@
     "eslint": "^10.11.0",
     "globals": "^17.13.0",
     "html2canvas": "1.4.1",
+    "motion": "14.14.0",
     "puppeteer-core": "^25.10.0",
     "tailwindcss": "3.4.19",
     "typescript": "^7.0.2"
