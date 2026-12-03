@@ -148,7 +148,7 @@
         :root[data-theme="dark"] .ai-band.foundation { color: #fda4af; }
         .ai-secs { display: grid; grid-template-columns: repeat(5, 14px); gap: 3px; align-items: end; height: 26px; }
         .ai-secs i { display: block; width: 14px; border-radius: 3px 3px 1px 1px; background: var(--ws-border-2); position: relative; }
-        .ai-secs i.hi { background: #10b981; } .ai-secs i.mid { background: #0d9488; } .ai-secs i.lo { background: #f59e0b; }
+        .ai-secs i.hi { background: #10b981; } .ai-secs i.mid { background: #6366f1; } .ai-secs i.lo { background: #f59e0b; }
         .ai-table tbody tr.ai-row { cursor: pointer; }
         .ai-detail td { background: var(--ws-surface-2); }
         .ai-detail .grid-2 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; padding: 6px 4px; }
@@ -681,7 +681,7 @@
                         class="glass flex-1 min-w-[180px] px-4 py-2 rounded-xl text-sm font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400/40">
                     <select id="ai-role" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Role"><option value="">All roles</option></select>
                     <select id="ai-level" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Seniority">
-                        <option value="">All levels</option><option value="entry">Entry</option><option value="mid">Mid level</option><option value="senior">Senior</option>
+                        <option value="">All levels</option><option value="entry">Foundation</option><option value="mid">Intermediate</option><option value="senior">Advanced</option>
                     </select>
                     <select id="ai-band" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Band">
                         <option value="">All bands</option><option value="expert">Outstanding</option><option value="strong">Strong</option><option value="proficient">Proficient</option><option value="developing">Developing</option><option value="foundation">Needs development</option>
@@ -1950,7 +1950,7 @@
         // and sections are its own. details is absent before the migration.
         let aiData = null, aiSectionChart = null, aiBandChart = null;
         const AI_BANDS = [['expert', 'Outstanding'], ['strong', 'Strong'], ['proficient', 'Proficient'], ['developing', 'Developing'], ['foundation', 'Needs development']];
-        const AI_LEVEL = { entry: 'Entry', mid: 'Mid level', senior: 'Senior' };
+        const AI_LEVEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced' };
         const AI_SECTIONS = [['aptitude', 'Quantitative aptitude'], ['reasoning', 'Logical reasoning'], ['verbal', 'Verbal and communication'], ['role', 'Role knowledge'], ['situational', 'Workplace judgement']];
         function aiBandOf(r) {
             const d = r.details || {};
@@ -2041,7 +2041,7 @@
         function aiDetailHtml(r) {
             const d = r.details || {};
             const list = (t, a) => a && a.length ? `<h4>${t}</h4><ul>${a.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : '';
-            const secs = (d.sections || []).map(x => `<div class="bar"><span>${escapeHtml(x.name)}</span><span class="track"><b style="width:${x.pct}%;background:${x.pct >= 70 ? '#10b981' : x.pct >= 45 ? '#0d9488' : '#f59e0b'}"></b></span><span class="mono">${x.right}/${x.total} · ${x.pct}%</span></div>`).join('');
+            const secs = (d.sections || []).map(x => `<div class="bar"><span>${escapeHtml(x.name)}</span><span class="track"><b style="width:${x.pct}%;background:${x.pct >= 70 ? '#10b981' : x.pct >= 45 ? '#6366f1' : '#f59e0b'}"></b></span><span class="mono">${x.right}/${x.total} · ${x.pct}%</span></div>`).join('');
             return `<tr class="ai-detail"><td colspan="9"><div class="grid-2">
                 <div><h4>Sections</h4>${secs || '<p class="text-slate-400 text-xs">Section scores are saved after the migration is run.</p>'}
                     ${d.writing ? `<h4 style="margin-top:12px">Written task</h4><p class="text-xs">${escapeHtml(d.writing.title || '')} · <b>${d.writing.score == null ? 'not marked' : d.writing.score + '/10'}</b></p>` : ''}</div>
@@ -2062,7 +2062,7 @@
             if (aiSectionChart) aiSectionChart.destroy();
             aiSectionChart = new Chart(document.getElementById('ai-section-chart'), {
                 type: 'bar',
-                data: { labels: AI_SECTIONS.map(x => x[1]), datasets: [{ data: avgs, backgroundColor: avgs.map(p => p >= 70 ? '#10b981' : p >= 45 ? '#0d9488' : '#f59e0b'), borderRadius: 6, maxBarThickness: 22 }] },
+                data: { labels: AI_SECTIONS.map(x => x[1]), datasets: [{ data: avgs, backgroundColor: avgs.map(p => p >= 70 ? '#10b981' : p >= 45 ? '#6366f1' : '#f59e0b'), borderRadius: 6, maxBarThickness: 22 }] },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
                     scales: { x: { min: 0, max: 100, ticks: { color: ink.body, callback: v => v + '%' }, grid: { color: 'rgba(148,163,184,0.15)' } }, y: { ticks: { color: ink.body, font: { weight: 'bold' } }, grid: { display: false } } },
                     plugins: { legend: { display: false }, tooltip: { backgroundColor: ink.bg, titleColor: ink.title, bodyColor: ink.body, callbacks: { label: c => ` ${c.raw}% average` } } } }
@@ -2071,7 +2071,7 @@
             if (aiBandChart) aiBandChart.destroy();
             aiBandChart = new Chart(document.getElementById('ai-band-chart'), {
                 type: 'bar',
-                data: { labels: AI_BANDS.map(x => x[1]), datasets: [{ data: counts, backgroundColor: ['#059669', '#10b981', '#0d9488', '#f59e0b', '#f43f5e'], borderRadius: 6, maxBarThickness: 40 }] },
+                data: { labels: AI_BANDS.map(x => x[1]), datasets: [{ data: counts, backgroundColor: ['#059669', '#10b981', '#6366f1', '#f59e0b', '#f43f5e'], borderRadius: 6, maxBarThickness: 40 }] },
                 options: { responsive: true, maintainAspectRatio: false,
                     scales: { y: { beginAtZero: true, ticks: { color: ink.body, precision: 0 }, grid: { color: 'rgba(148,163,184,0.15)' } }, x: { ticks: { color: ink.body, font: { weight: 'bold' } }, grid: { display: false } } },
                     plugins: { legend: { display: false }, tooltip: { backgroundColor: ink.bg, titleColor: ink.title, bodyColor: ink.body } } }
