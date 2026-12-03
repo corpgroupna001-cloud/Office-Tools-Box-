@@ -506,8 +506,8 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-3 flex-wrap">
                     <h1 class="text-2xl md:text-3xl font-black text-white tracking-tighter drop-shadow-lg">Typing assessment</h1>
-                    <span id="rank-pill" class="rank-pill hidden">🏆 Rank #-</span>
-                    <span id="daily-badge" style="display: none;">✨ Daily</span>
+                    <span id="rank-pill" class="rank-pill hidden">Rank #-</span>
+                    <span id="daily-badge" style="display: none;">Daily</span>
                 </div>
                 <p id="header-name" class="text-slate-300 font-bold text-[10px] uppercase tracking-[0.25em] mt-0.5"></p>
             </div>
@@ -1464,7 +1464,7 @@
             if (aiData.person) badges.push(`<span id="ai-person-badge">✦ ${safe(aiData.person)}</span>`);
             if (aiData.level) badges.push(`<span id="ai-level-badge">${safe(aiData.level)}</span>`);
             if (aiData.wordCount) badges.push(`<span id="ai-words-badge">${aiData.wordCount}w</span>`);
-            aiTip.innerHTML = `${badges.join('')}<span class="text-slate-200 font-semibold">💡 ${safe(aiData.tip)}</span>`;
+            aiTip.innerHTML = `${badges.join('')}<span class="text-slate-200 font-semibold">Tip: ${safe(aiData.tip)}</span>`;
             aiTip.classList.remove('hidden');
 
             // Render character-by-character but group non-space chars into .word wrappers
@@ -2516,7 +2516,7 @@
             const show = () => {
                 el.classList.remove('visible');
                 setTimeout(() => {
-                    el.innerText = '💡 ' + LOADING_TIPS[i];
+                    el.innerText = 'Tip: ' + LOADING_TIPS[i];
                     el.classList.add('visible');
                     i = (i + 1) % LOADING_TIPS.length;
                 }, 400);
@@ -2558,7 +2558,7 @@
         function renderCustomPassage(passage) {
             document.getElementById('focus-overlay').classList.add('hidden');
             const aiTip = document.getElementById('ai-tip');
-            aiTip.innerHTML = '<span id="ai-category-badge">Custom</span>💡 Your passage — good luck!';
+            aiTip.innerHTML = '<span id="ai-category-badge">Custom</span>Your passage — good luck!';
             aiTip.classList.remove('hidden');
             textContainer.innerHTML = '';
             let charIdx = 0;
@@ -2656,7 +2656,7 @@
                 if (error || !data) return;
                 const idx = data.findIndex(r => r.user_id === currentUser.id);
                 if (idx >= 0) {
-                    pill.innerText = `🏆 Rank #${idx + 1} of ${data.length}`;
+                    pill.innerText = `Rank #${idx + 1} of ${data.length}`;
                     pill.classList.remove('hidden');
                 }
             } catch {}
@@ -2775,7 +2775,6 @@
                         <div class="flex items-center justify-between gap-3 relative z-10">
                             <div>
                                 <div class="flex items-center gap-2 mb-1">
-                                    <span class="text-lg">📅</span>
                                     <span class="text-purple-200 font-black uppercase tracking-[0.2em] text-xs">Upcoming: Friday Challenge</span>
                                 </div>
                                 <p class="text-white font-semibold">1-minute sprint goes live in <span class="mono font-black text-purple-200">${formatCountdown(timeLeft)}</span></p>
@@ -3037,15 +3036,15 @@
         box-shadow: 0 8px 20px rgba(59,130,246,0.4);
     }
 </style>
-<button type="button" class="ws-rules-fab" id="ws-rules-fab">📋 Rules</button>
+<button type="button" class="ws-rules-fab" id="ws-rules-fab">Rules</button>
 <div class="ws-rules-overlay" id="ws-rules-overlay">
     <div class="ws-rules-card">
-        <h3>⌨️ Typing Test — Rules</h3>
-        <h4 class="do">✅ Do's</h4>
+        <h3>Typing Test — Rules</h3>
+        <h4 class="do">Do's</h4>
         <ul><li>Sit comfortably and place your fingers on the home row before starting.</li><li>Take the test yourself, on your own account.</li><li>Finish the full test — incomplete runs may not count.</li><li>Focus on <b>accuracy first</b>; speed follows naturally.</li></ul>
-        <h4 class="dont">🚫 Don'ts</h4>
+        <h4 class="dont">Don'ts</h4>
         <ul><li>Don't copy-paste or use any auto-typing tool — results are audited.</li><li>Don't switch tabs or apps mid-test.</li><li>Don't let anyone else take the test for you.</li></ul>
-        <button type="button" class="ws-rules-close" id="ws-rules-close">Got it 👍</button>
+        <button type="button" class="ws-rules-close" id="ws-rules-close">Got it</button>
     </div>
 </div>
 <script>

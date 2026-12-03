@@ -238,8 +238,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <div class="flex items-center gap-2 cursor-pointer" onclick="window.location.href='../index.html'">
-                    <div class="p-1.5 rounded-lg text-white shadow-md" style="background: linear-gradient(135deg,#f97316,#ef4444);">
-                        <span class="text-lg">🧠</span>
+                    <div class="ws-tool-mark p-1.5 rounded-lg text-white shadow-md" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.6"/><path d="M12 17h.01"/></svg>
                     </div>
                     <span class="font-black text-xl text-white tracking-tight">MCQ Quiz</span>
                 </div>
@@ -1026,7 +1026,7 @@
                 const emoji = a.score >= 9 ? '🏆' : a.score >= 7 ? '🎉' : a.score >= 5 ? '👍' : '💪';
                 const date = new Date(a.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 const catLabel = a.category ? (QUESTION_BANKS[a.category]?.name || a.category) : '—';
-                const catIcon  = a.category ? (QUESTION_BANKS[a.category]?.icon || '') : '';
+                const catIcon  = '';
                 return `<div class="flex justify-between items-center py-2 border-b border-white/5">
                     <div class="flex items-center gap-3">
                         <div class="text-2xl">${emoji}</div>
@@ -1149,7 +1149,7 @@
             document.getElementById('welcome-screen').classList.add('hidden');
             document.getElementById('result-screen').classList.add('hidden');
             document.getElementById('quiz-screen').classList.remove('hidden');
-            document.getElementById('q-cat-badge').innerHTML = `${bank.icon} ${bank.name}${aiTopic ? ': ' + escapeHtml(aiTopic) : ''}`;
+            document.getElementById('q-cat-badge').innerHTML = `${escapeHtml(bank.name)}${aiTopic ? ': ' + escapeHtml(aiTopic) : ''}`;
             document.body.classList.add('quiz-active');
             enableAntiCheat();
             renderQuestion();
@@ -1347,7 +1347,7 @@
             document.getElementById('result-score').innerText = `${quiz.score}/${quiz.questions.length}`;
             document.getElementById('result-acc').innerText = pct + '%';
             document.getElementById('result-time').innerText = timeTotal + 's';
-            document.getElementById('result-category').innerText = quiz.bank.icon + ' ' + quiz.bank.name;
+            document.getElementById('result-category').innerText = quiz.bank.name;
 
             const review = document.getElementById('result-review');
             const letters = ['A', 'B', 'C', 'D'];
@@ -1506,7 +1506,7 @@
             const sel = document.getElementById('lb-category-filter');
             if (!sel) return;
             const opts = Object.values(QUESTION_BANKS).map(b =>
-                `<option value="${b.key}">${b.icon} ${b.name}</option>`
+                `<option value="${b.key}">${b.name}</option>`
             ).join('');
             sel.insertAdjacentHTML('beforeend', opts);
             sel.addEventListener('change', loadLeaderboard);
@@ -1711,7 +1711,7 @@
 
             body.innerHTML = rows.map(r => {
                 const bank = QUESTION_BANKS[r.category];
-                const catLabel = r.category_label || (bank ? `${bank.icon} ${bank.name}` : (r.category || '—'));
+                const catLabel = r.category_label || (bank ? bank.name : (r.category || '—'));
                 const scorePct = Math.round(((r.score || 0) / (r.total || 10)) * 100);
                 const scoreCls = scorePct >= 90 ? 'text-emerald-300' : scorePct >= 70 ? 'text-blue-300' : scorePct >= 50 ? 'text-amber-300' : 'text-rose-300';
                 const violations = r.violations || 0;
@@ -1852,15 +1852,15 @@
         box-shadow: 0 8px 20px rgba(59,130,246,0.4);
     }
 </style>
-<button type="button" class="ws-rules-fab" id="ws-rules-fab">📋 Rules</button>
+<button type="button" class="ws-rules-fab" id="ws-rules-fab">Rules</button>
 <div class="ws-rules-overlay" id="ws-rules-overlay">
     <div class="ws-rules-card">
-        <h3>🧠 MCQ Quiz — Rules</h3>
-        <h4 class="do">✅ Do's</h4>
+        <h3>MCQ Quiz — Rules</h3>
+        <h4 class="do">Do's</h4>
         <ul><li>Read every question completely before choosing an answer.</li><li>Answer on your own — this measures <b>your</b> knowledge.</li><li>Keep an eye on the timer and submit before it ends.</li></ul>
-        <h4 class="dont">🚫 Don'ts</h4>
+        <h4 class="dont">Don'ts</h4>
         <ul><li>Don't search the web or use AI tools for answers.</li><li>Don't discuss questions with colleagues during the quiz.</li><li>Don't refresh or close the page mid-quiz — progress may be lost.</li></ul>
-        <button type="button" class="ws-rules-close" id="ws-rules-close">Got it 👍</button>
+        <button type="button" class="ws-rules-close" id="ws-rules-close">Got it</button>
     </div>
 </div>
 <script>

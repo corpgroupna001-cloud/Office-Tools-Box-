@@ -270,22 +270,27 @@ async function aiQuiz(req, res) {
   const secret = 'smoke-assessment-secret';
   if (body.mode === 'assessment') {
     const setup = AI.normaliseSetup(body);
-    const n = AI.LENGTHS[setup.length].perSection;
-    const sections = AI.SECTIONS.map(s => ({ key: s.key, name: s.name, questions: Array.from({ length: n }, (_, i) => ({
-      section: s.key, q: `${s.name}: sample question ${i + 1} for a ${setup.role}?`, options: ['First option', 'Second option', 'Third option', 'Fourth option'],
-      correct: i % 4, ex: `Option ${'ABCD'[i % 4]} is right because the fixture says so.`, skill: 'fixture' })) }));
-    const writing = { title: 'Reply to a delayed order', scenario: 'A customer has waited ten days for an order promised in five.', ask: 'Write the email you would send them.', rubric: ['Apologises sincerely', 'Gives a concrete fix and date', 'Professional tone'] };
+    // Aptitude and reasoning come from the real question bank; the AI sections are fixed text.
+    // Either way, question i of a section has its answer at option i % 4, so the test can answer it.
+    const place = (q, k) => { const o = q.options.slice(); const [c] = o.splice(q.correct, 1); o.splice(k, 0, c); return { ...q, options: o, correct: k }; };
+    const sections = AI.plan(setup).map(s => ({ key: s.key, name: s.name, questions: s.kind === 'bank'
+      ? AI.bankSection(s, setup).map((q, i) => place(q, i % 4))
+      : Array.from({ length: s.n }, (_, i) => ({
+        section: s.key, q: `${s.name}: sample question ${i + 1} for a ${setup.role}?`, options: ['First option', 'Second option', 'Third option', 'Fourth option'],
+        correct: i % 4, ex: `${['First', 'Second', 'Third', 'Fourth'][i % 4]} option is right because the fixture says so.`, skill: 'fixture' })) }));
+    const writing = AI.TRACKS[setup.track].writing ? { title: 'Reply to a delayed order', scenario: 'A customer has waited ten days for an order promised in five.', ask: 'Write the email you would send them.', rubric: ['Apologises sincerely', 'Gives a concrete fix and date', 'Professional tone'] } : null;
     return send(res, 200, { ...AI.packTest(setup, sections, writing, F.session().user.id, secret), source: 'fixture' });
   }
   if (body.mode === 'grade') {
     const sealed = AI.unseal(body.token, secret);
     if (!sealed) return send(res, 400, { error: 'bad_token', message: 'This assessment could not be verified.' });
     const scored = AI.scoreChoices(sealed, body.choices);
-    const writing = { score: 7, feedback: 'Clear apology and a concrete next step.', strengths: ['Owns the delay'], improvements: ['Give an exact delivery date'] };
-    const overall = AI.overall(scored.pct, writing.score, true);
+    const writing = sealed.writing ? { score: 7, feedback: 'Clear apology and a concrete next step.', strengths: ['Owns the delay'], improvements: ['Give an exact delivery date'] } : null;
+    const overall = AI.overall(scored.pct, writing ? writing.score : 0, !!writing);
     return send(res, 200, { setup: sealed.setup, sections: scored.sections, right: scored.right, total: scored.total, mcqPct: scored.pct, writing, overall, band: AI.band(overall),
-      report: { headline: 'A capable all-rounder with room to grow', summary: 'Strong reasoning and communication; aptitude is the area to practise.', strengths: ['Reasoning'], focus: ['Aptitude'], plan: ['Ten aptitude questions a day'] },
-      review: scored.review, task: { title: sealed.writing.title, rubric: sealed.writing.rubric } });
+      report: writing ? { headline: 'A capable all-rounder with room to grow', summary: 'Strong reasoning and communication; aptitude is the area to practise.', strengths: ['Reasoning'], focus: ['Aptitude'], plan: ['Ten aptitude questions a day'] } : AI.fallbackReport(scored),
+      reportSource: writing ? 'ai' : 'scores',
+      review: scored.review, task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null });
   }
   return send(res, 200, { questions: [] });
 }
@@ -970,6 +975,28 @@ async function interact(page, name, result) {
     await page.screenshot({ path: path.join(OUT, 'aitest-report-desktop.png'), fullPage: true });
     const t = await page.evaluate(() => document.getElementById('v-report').innerText);
     return /15\/15/.test(t) && /Answer review/.test(t) && /7\/10/.test(t);
+  });
+  if (name === 'aitest') await expect('the aptitude track runs on chosen topics, with a data table and a topic report', async () => {
+    await page.click('#ait-new'); await wait(400);
+    await page.click('#ait-track [data-v="aptitude"]');
+    if (!(await page.evaluate(() => !document.getElementById('ait-topics-f').hidden && document.getElementById('ait-role-f').hidden))) return false;
+    await page.click('#ait-topics-all'); await wait(100);                      // clear all
+    await page.click('#ait-topics [data-topic="data"]'); await page.click('#ait-topics [data-topic="percent"]');
+    await page.click('#ait-length [data-v="quick"]');
+    await page.screenshot({ path: path.join(OUT, 'aitest-tracks-desktop.png'), fullPage: true });
+    await page.click('#ait-start');
+    await page.waitForSelector('#v-test:not([hidden]) .ait-opt', { timeout: 8000 });
+    // Percentages first (8 questions), then data interpretation (7), each with its table.
+    for (let i = 0; i < 8; i++) { await page.keyboard.press('abcd'[i % 4]); await page.keyboard.press('ArrowRight'); await wait(40); }
+    if (!(await page.$('#ait-q-data .ait-data'))) return false;
+    await page.screenshot({ path: path.join(OUT, 'aitest-data-desktop.png') });
+    for (let i = 0; i < 7; i++) { await page.keyboard.press('abcd'[i % 4]); await page.keyboard.press('ArrowRight'); await wait(40); }
+    await wait(300);
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#ws-dialog-overlay button')].find(x => /Submit/.test(x.textContent)); if (b) b.click(); });
+    await page.waitForSelector('#v-report:not([hidden]) .ait-score', { timeout: 8000 });
+    await wait(1200);
+    const t = await page.evaluate(() => document.getElementById('v-report').innerText);
+    return /15\/15/.test(t) && /Topic breakdown/.test(t) && /Percentages/.test(t) && /Data interpretation/.test(t) && /Summary/.test(t);
   });
   if (name === 'signin') await expect('the sign-up form scrolls to its button on a short screen', async () => {
     await page.setViewport({ width: 1280, height: 620 });

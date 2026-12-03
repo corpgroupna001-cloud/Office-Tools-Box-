@@ -1,8 +1,8 @@
 // AI quiz generator and the AI skills assessment (one function: the Hobby
 // plan allows 12, see README).
 //   POST { topic, difficulty }               -> { questions: [...] }  10 fresh MCQs (/mcqquiz)
-//   POST { mode: 'assessment', role, level, length, focus }
-//        -> a five-section test and a written task, answers sealed   (/aitest)
+//   POST { mode: 'assessment', track, topics, role, level, length, focus }
+//        -> a test for the track (and a written task), answers sealed (/aitest)
 //   POST { mode: 'grade', token, choices, answer }
 //        -> section scores, the marked written answer and an AI report
 // The assessment logic lives in lib/ai-assessment.js.
@@ -19,16 +19,18 @@ module.exports = async function handler(req, res) {
   const user = await sessionUser(req);
   if (!user) return res.status(401).json({ error: 'not_signed_in', message: 'Sign in to use AI generation.' });
 
-  const apiKey = process.env.GROQ_API_KEY || process.env.GROQ_API || process.env.GROQ_KEY;
-  if (!apiKey) {
+  const apiKey = process.env.GROQ_API_KEY || process.env.GROQ_API || process.env.GROQ_KEY || '';
+  const body = readJson(req);
+  if (!body) return res.status(400).json({ error: 'Invalid JSON' });
+  // The aptitude and reasoning tracks are made by code and need no AI key;
+  // everything else does.
+  const keyless = assessmentSecret('') && (body.mode === 'grade' || (body.mode === 'assessment' && A.plan(A.normaliseSetup(body)).every(s => s.kind === 'bank')));
+  if (!apiKey && !keyless) {
     return res.status(503).json({
       error: 'AI not configured',
       message: 'GROQ_API_KEY is missing on the server.'
     });
   }
-
-  const body = readJson(req);
-  if (!body) return res.status(400).json({ error: 'Invalid JSON' });
   if (body.mode === 'assessment') return assessment(res, body, user, apiKey);
   if (body.mode === 'grade') return grade(res, body, user, apiKey);
   return quiz(res, body, apiKey);
@@ -206,21 +208,29 @@ async function askJson(apiKey, models, { system, user, maxTokens, temperature, a
 
 async function assessment(res, body, user, apiKey) {
   const setup = A.normaliseSetup(body);
-  const need = A.LENGTHS[setup.length].perSection;
-  const models = await resolveGroqModels(apiKey);
-  // Every section at once: one long request would be slower and fail whole.
+  const parts = A.plan(setup);
+  const needsAi = parts.some(s => s.kind === 'ai') || A.TRACKS[setup.track].writing;
+  const models = needsAi ? await resolveGroqModels(apiKey) : [];
+  // Aptitude and reasoning come from the question bank, with computed
+  // answers. The AI sections are asked for all at once (a few spare questions
+  // each, since inconsistent ones are dropped): one long request would be
+  // slower and fail whole.
   const [sections, writing] = await Promise.all([
-    Promise.all(A.SECTIONS.map(async s => {
+    Promise.all(parts.map(async s => {
+      if (s.kind === 'bank') return { key: s.key, name: s.name, questions: A.bankSection(s, setup) };
+      const ask = s.n + Math.max(1, Math.ceil(s.n / 3));
       const got = await askJson(apiKey, models, {
-        system: A.SYSTEM_PROMPT, user: A.sectionPrompt(s, setup), maxTokens: 900 + need * 450, temperature: 0.7,
-        accept: p => { const q = A.validQuestions(p, s.key); return q.length >= Math.min(need, 2) ? q.slice(0, need) : null; }
+        system: A.SYSTEM_PROMPT, user: A.sectionPrompt(s.ai, setup, ask), maxTokens: 900 + ask * 500, temperature: 0.6,
+        accept: p => { const q = A.validQuestions(p, s.key); return q.length >= Math.min(s.n, 2) ? q.slice(0, s.n) : null; }
       });
       return { key: s.key, name: s.name, questions: got.value || [], attempts: got.attempts };
     })),
-    askJson(apiKey, models, { system: A.SYSTEM_PROMPT, user: A.writingPrompt(setup), maxTokens: 1200, temperature: 0.8, accept: A.validWriting }),
+    A.TRACKS[setup.track].writing
+      ? askJson(apiKey, models, { system: A.SYSTEM_PROMPT, user: A.writingPrompt(setup), maxTokens: 1200, temperature: 0.8, accept: A.validWriting })
+      : Promise.resolve({ value: null }),
   ]);
   const usable = sections.filter(s => s.questions.length);
-  if (usable.length < 3) {
+  if (usable.length < Math.min(3, parts.length)) {
     return res.status(502).json({
       error: 'AI service failed',
       message: 'The AI could not build your assessment right now. Please try again in a moment.',
@@ -270,20 +280,23 @@ async function grade(res, body, user, apiKey) {
   const scored = A.scoreChoices(sealed, body.choices);
   const answer = String(body.answer || '').replace(/\r\n/g, '\n').slice(0, 6000).trim();
   const hasWriting = !!sealed.writing;
-  const models = await resolveGroqModels(apiKey);
-  const got = await askJson(apiKey, models, {
-    system: A.GRADE_SYSTEM, user: A.gradePrompt(sealed, scored, answer), maxTokens: 1800, temperature: 0.3,
-    accept: p => A.validGrade(p, hasWriting, answer)
-  });
-  // The scores stand without the AI: a report that failed is left out, not invented.
+  const got = apiKey
+    ? await askJson(apiKey, await resolveGroqModels(apiKey), {
+      system: A.GRADE_SYSTEM, user: A.gradePrompt(sealed, scored, answer), maxTokens: 1800, temperature: 0.3,
+      accept: p => A.validGrade(p, hasWriting, answer)
+    })
+    : { value: null };
+  // The scores stand without the AI: an unmarked written answer is left out,
+  // not invented, and the report is written from the scores instead.
   const writing = got.value ? got.value.writing : null;
+  const report = got.value ? got.value.report : A.fallbackReport(scored);
   const pct = A.overall(scored.pct, writing ? writing.score : 0, hasWriting && !!writing);
   const band = A.band(pct);
 
   // Saved here, by the server, before the answers are revealed: the admin
   // console's results are scores the server worked out, and an assessment
   // that was already graded is refused (its id is unique in the table).
-  const row = A.resultRow(sealed, user, { scored, writing, report: got.value ? got.value.report : null, overall: pct, band }, body);
+  const row = A.resultRow(sealed, user, { scored, writing, report, overall: pct, band }, body);
   const saved = await saveResult(row);
   if (saved === 'duplicate') {
     return res.status(409).json({ error: 'already_graded', message: 'This assessment was already submitted. Your result is in your past assessments.' });
@@ -294,7 +307,7 @@ async function grade(res, body, user, apiKey) {
     sections: scored.sections,
     right: scored.right, total: scored.total, mcqPct: scored.pct,
     writing, overall: pct, band,
-    report: got.value ? got.value.report : null,
+    report, reportSource: got.value ? 'ai' : 'scores',
     review: scored.review,
     task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null,
   });
