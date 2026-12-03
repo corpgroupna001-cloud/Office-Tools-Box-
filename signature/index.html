@@ -79,7 +79,7 @@ label.field-label {
   margin: 14px 0 6px 4px;
 }
 
-input, select {
+:where(#ws-page) :is(input, select) {
   width: 100%;
   padding: 12px 14px;
   border-radius: var(--ws-r-md);
@@ -91,22 +91,22 @@ input, select {
   outline: none;
   transition: border-color var(--ws-motion), background var(--ws-motion), box-shadow var(--ws-motion);
 }
-input::placeholder { color: var(--ws-text-dim); }
-input:focus, select:focus {
+:where(#ws-page) input::placeholder { color: var(--ws-text-dim); }
+:where(#ws-page) :is(input, select):focus {
   border-color: var(--ws-primary);
   background: rgba(255, 255, 255, 0.09);
   box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18);
 }
 
-select { appearance: none; cursor: pointer;
+:where(#ws-page) select { appearance: none; cursor: pointer;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
   background-repeat: no-repeat; background-position: right 14px center;
   padding-right: 40px;
 }
-select option { background: #1e293b; color: var(--ws-text); }
+:where(#ws-page) select option { background: #1e293b; color: var(--ws-text); }
 
-input[type="file"] { padding: 10px; font-size: 12px; }
-input[type="file"]::file-selector-button {
+:where(#ws-page) input[type="file"] { padding: 10px; font-size: 12px; }
+:where(#ws-page) input[type="file"]::file-selector-button {
   padding: 8px 14px; margin-right: 12px;
   border-radius: var(--ws-r-sm);
   border: none;
@@ -115,9 +115,9 @@ input[type="file"]::file-selector-button {
   cursor: pointer;
   transition: transform var(--ws-motion);
 }
-input[type="file"]::file-selector-button:hover { transform: translateY(-1px); }
+:where(#ws-page) input[type="file"]::file-selector-button:hover { transform: translateY(-1px); }
 
-button {
+:where(#ws-page) button {
   width: 100%;
   padding: 14px;
   border-radius: var(--ws-r-md);
@@ -131,11 +131,11 @@ button {
   margin-top: 4px;
   letter-spacing: 0.02em;
 }
-button:hover {
+:where(#ws-page) button:hover {
   transform: translateY(-2px);
   box-shadow: 0 12px 40px rgba(59, 130, 246, 0.65);
 }
-button:active { transform: translateY(0); }
+:where(#ws-page) button:active { transform: translateY(0); }
 
 .mode-switch {
   display: flex;

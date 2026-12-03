@@ -120,7 +120,7 @@
     // WorkSuite's own wallpapers (ui/b24.css draws them). "live" ones also
     // animate on a canvas (ui/live-wallpaper.js, loaded only when chosen).
     var WALLPAPERS = [
-        { key: 'canvas',   title: 'Canvas' },
+        { key: 'canvas',   title: 'Halo' },
         { key: 'prism',    title: 'Prism' },
         { key: 'northern', title: 'Northern lights', live: true },
         { key: 'starfall', title: 'Starfall', live: true },
