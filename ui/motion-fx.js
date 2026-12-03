@@ -1,5 +1,5 @@
 /* ============================================================================
-   WorkSuite — Motion layer (Halo)
+   WorkSuite — Motion layer
 
    Loaded by ui/shell.js on every workspace page, after ui/vendor/motion.js
    (Motion, formerly Framer Motion: its vanilla build, window.Motion). It adds
@@ -11,7 +11,6 @@
        clicked on the last page to the one this page opened (a shared element
        across page loads); a second, fainter highlight follows the pointer
      - the active section tab is a chip that glides the same way
-     - a soft light follows the pointer over cards; launcher tiles tilt
      - KPI numbers count up to their value when it arrives
      - cards further down the page rise in as they scroll into view
      - menus, popovers, the notification panel and dialogs spring in from
@@ -240,54 +239,6 @@
     window.addEventListener('beforeprint', function () {
         slice(document.querySelectorAll('[data-fx-hold]')).forEach(function (el) { el.removeAttribute('data-fx-hold'); el.style.opacity = ''; });
     });
-
-    /* ----------------------------------------------------------- spotlight */
-    var SPOT = '.ws-card, .ws-kpi, .crm-kpi, .ws-stat, .ws-tool, .b24-tile, .emp-pcard, .kb-card, .dv-card, .sec-card, .ws-theme-card, .ws-panel';
-    var lit = null, spotX = 0, spotY = 0, spotQueued = false;
-    function paintSpot() {
-        spotQueued = false;
-        if (!lit) return;
-        var r = lit.getBoundingClientRect();
-        lit.style.setProperty('--mx', (spotX - r.left) + 'px');
-        lit.style.setProperty('--my', (spotY - r.top) + 'px');
-    }
-    function unlight() { if (lit) { lit.classList.remove('ws-lit'); lit.style.removeProperty('--mx'); lit.style.removeProperty('--my'); lit = null; } }
-    document.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        var card = e.target.closest && e.target.closest(SPOT);
-        if (card !== lit) { unlight(); if (card) { lit = card; card.classList.add('ws-lit'); } }
-        if (!lit) return;
-        spotX = e.clientX; spotY = e.clientY;
-        if (!spotQueued) { spotQueued = true; requestAnimationFrame(paintSpot); }
-    }, { passive: true });
-    document.addEventListener('pointerleave', unlight);
-
-    /* ---------------------------------------------------------------- tilt */
-    // Launcher tiles lean a few degrees toward the pointer. The tile's own CSS
-    // transition carries the movement, so letting go leaves no transform behind.
-    var TILT = '.ws-tool, [data-fx="tilt"]';
-    var tilted = null, tiltX = 0, tiltY = 0, tiltQueued = false;
-    function untilt() {
-        if (!tilted) return;
-        tilted.style.transform = '';
-        tilted = null;
-    }
-    function paintTilt() {
-        tiltQueued = false;
-        if (!tilted) return;
-        var r = tilted.getBoundingClientRect();
-        var px = (tiltX - r.left) / r.width - 0.5, py = (tiltY - r.top) / r.height - 0.5;
-        tilted.style.transform = 'perspective(900px) translateY(-3px) rotateX(' + (-py * 7).toFixed(2) + 'deg) rotateY(' + (px * 7).toFixed(2) + 'deg)';
-    }
-    document.addEventListener('pointermove', function (e) {
-        if (e.pointerType !== 'mouse') return;
-        var el = e.target.closest && e.target.closest(TILT);
-        if (el !== tilted) untilt();
-        if (!el) return;
-        tilted = el; tiltX = e.clientX; tiltY = e.clientY;
-        if (!tiltQueued) { tiltQueued = true; requestAnimationFrame(paintTilt); }
-    }, { passive: true });
-    document.addEventListener('pointerleave', untilt);
 
     /* ------------------------------------------------------------ count up */
     // A KPI's number counts up when it arrives. The text ends exactly as the

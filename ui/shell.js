@@ -81,7 +81,7 @@
             { key: 'signature',  title: 'Email Signature',    href: '/signature/',  icon: 'pen' },
             { key: 'typing',     title: 'Typing assessment',  href: '/typingtest/', icon: 'keyboard' },
             { key: 'quiz',       title: 'Knowledge assessments', href: '/mcqquiz/', icon: 'quiz' },
-            { key: 'aitest',     title: 'AI skills assessment', href: '/aitest/', icon: 'sparkle' },
+            { key: 'aitest',     title: 'Aptitude tests',     href: '/aitest/', icon: 'sparkle' },
         ]},
         // The admin console keeps its own password gate; it is only listed for
         // people whose workspace role is admin.
@@ -117,26 +117,29 @@
         ],
     };
 
-    // WorkSuite's own wallpapers (ui/b24.css draws them). "live" ones also
-    // animate on a canvas (ui/live-wallpaper.js, loaded only when chosen).
+    // The colour themes (ui/canvas.css draws them; the key is stored as the
+    // "wallpaper" for history). Old wallpaper picks map to the closest theme:
+    // theme.js keeps the same table so the right colours paint first.
     var WALLPAPERS = [
-        { key: 'canvas',   title: 'Halo' },
-        { key: 'prism',    title: 'Prism' },
-        { key: 'northern', title: 'Northern lights', live: true },
-        { key: 'starfall', title: 'Starfall', live: true },
-        { key: 'ocean',    title: 'Ocean', live: true },
-        { key: 'bokeh',    title: 'City lights', live: true },
-        { key: 'fireflies', title: 'Fireflies', live: true },
-        { key: 'azure',    title: 'Azure' },
-        { key: 'lagoon',   title: 'Lagoon' },
-        { key: 'dusk',     title: 'Dusk' },
-        { key: 'forest',   title: 'Forest' },
-        { key: 'aurora',   title: 'Aurora' },
-        { key: 'graphite', title: 'Graphite' },
-        { key: 'sand',     title: 'Sand' },
-        { key: 'light',    title: 'Plain (no wallpaper)' },
+        { key: 'canvas',  title: 'Blue',     c: '#2563eb' },
+        { key: 'indigo',  title: 'Indigo',   c: '#4f46e5' },
+        { key: 'violet',  title: 'Violet',   c: '#7c3aed' },
+        { key: 'teal',    title: 'Teal',     c: '#0f766e' },
+        { key: 'emerald', title: 'Emerald',  c: '#047857' },
+        { key: 'rose',    title: 'Rose',     c: '#e11d48' },
+        { key: 'amber',   title: 'Amber',    c: '#b45309' },
+        { key: 'slate',   title: 'Graphite', c: '#334155' },
     ];
-    function isLive(key) { return WALLPAPERS.some(function (x) { return x.key === key && x.live; }); }
+    var OLD_WALLPAPERS = { prism: 'indigo', azure: 'canvas', lagoon: 'teal', ocean: 'teal', northern: 'teal', forest: 'emerald', dusk: 'violet', aurora: 'violet',
+        sand: 'amber', graphite: 'slate', starfall: 'canvas', bokeh: 'canvas', fireflies: 'canvas', light: 'canvas' };
+    function isLive() { return false; }
+    var SIDEBAR_KEY = 'ws-sidebar';
+    function currentSidebar() { var v = load(SIDEBAR_KEY); return v === 'dark' ? 'dark' : 'light'; }
+    function applySidebar(v, persist) {
+        document.documentElement.setAttribute('data-sidebar', v);
+        store(SIDEBAR_KEY, v);
+        if (persist !== false) saveSetting('theme', { wallpaper: currentWallpaper(), mode: window.WSTheme ? WSTheme.current() : 'light', sidebar: v, v: 3 });
+    }
 
     var COLLAPSE_KEY = 'ws-side-collapsed', MENU_KEY = 'ws-menu', WALL_KEY = 'ws-wallpaper';
     var state = {
@@ -221,26 +224,31 @@
                     state.menu = normaliseMenu(row.value); store(MENU_KEY, state.menu); renderMenu();
                 }
                 if (row.key === 'theme' && row.value && row.value.wallpaper) {
-                    var synced = fromOldDefault(row.value.wallpaper, row.value.v === 3 ? '3' : null);
+                    var synced = fromOldDefault(row.value.wallpaper);
                     if (row.value.v === 3) store(WALL_PICKED_KEY, '3');
                     if (synced !== currentWallpaper()) applyWallpaper(synced, false);
                 }
+                if (row.key === 'theme' && row.value && (row.value.sidebar === 'dark' || row.value.sidebar === 'light') && row.value.sidebar !== currentSidebar()) applySidebar(row.value.sidebar, false);
                 // The brightness follows the person to every browser, like the wallpaper.
                 if (row.key === 'theme' && row.value && (row.value.mode === 'light' || row.value.mode === 'dark') && window.WSTheme && row.value.mode !== WSTheme.current()) WSTheme.set(row.value.mode);
             });
         } catch (e) { /* optional */ }
     }
 
-    // ----- wallpaper -----
-    // 'azure' (before the glass redesign) and 'prism' (the glass default) were
-    // stored even when nobody chose them. Canvas is the default now: until
-    // someone picks a wallpaper in this design (WALL_PICKED_KEY '3'), a stored
-    // or synced 'azure' or 'prism' means Canvas. Any other pick is kept.
+    // ----- colour theme -----
     var WALL_PICKED_KEY = 'ws-wall-v';
-    function fromOldDefault(w, picked) { return (w === 'azure' || w === 'prism') && picked !== '3' ? 'canvas' : w; }
+    function fromOldDefault(w) { return OLD_WALLPAPERS[w] || w; }
     function currentWallpaper() {
-        var w = fromOldDefault(load(WALL_KEY), load(WALL_PICKED_KEY));
+        var w = fromOldDefault(load(WALL_KEY));
         return WALLPAPERS.some(function (x) { return x.key === w; }) ? w : 'canvas';
+    }
+    // ----- favicon: the WorkSuite mark; the admin console has its own -----
+    function setFavicon(admin) {
+        var href = admin ? '/favicon-admin.svg' : '/favicon.svg';
+        Array.prototype.slice.call(document.querySelectorAll('link[rel~="icon"]')).forEach(function (l) { l.remove(); });
+        var link = document.createElement('link');
+        link.rel = 'icon'; link.type = 'image/svg+xml'; link.href = href;
+        document.head.appendChild(link);
     }
     // ----- motion: Motion (ui/vendor/motion.js) and the effects that use it -----
     // Not loaded at all for people who ask for reduced motion. Until it runs,
@@ -279,7 +287,7 @@
         if (document.body) startLive(key);
         if (persist !== false) {
             store(WALL_PICKED_KEY, '3');
-            saveSetting('theme', { wallpaper: key, mode: window.WSTheme ? WSTheme.current() : 'light', v: 3 });
+            saveSetting('theme', { wallpaper: key, mode: window.WSTheme ? WSTheme.current() : 'light', sidebar: currentSidebar(), v: 3 });
         }
     }
 
@@ -359,6 +367,8 @@
             document.head.appendChild(glass);
         }
         applyWallpaper(currentWallpaper(), false);
+        setFavicon(!!opts.brandSub);
+        if (opts.brandSub) body.classList.add('ws-admin-app');
         loadFx();
         state.menu = normaliseMenu(load(MENU_KEY, true));
 
@@ -926,43 +936,48 @@
         toggleMenu(false); closePop();
         var old = document.getElementById('ws-themes');
         if (old) old.remove();
-        var cur = currentWallpaper(), mode = window.WSTheme ? WSTheme.current() : 'light';
+        var cur = currentWallpaper(), mode = window.WSTheme ? WSTheme.current() : 'light', side = currentSidebar();
+        var seg = function (name, label, val, opts) {
+            return '<div class="ws-theme-row"><span class="ws-themes-h">' + label + '</span><div class="ws-theme-seg" role="radiogroup" aria-label="' + label + '">' +
+                opts.map(function (o) { return '<button type="button" role="radio" data-' + name + '="' + o[0] + '" aria-checked="' + (o[0] === val) + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+        };
         var bd = document.createElement('div');
         bd.className = 'ws-lite-backdrop';
         bd.id = 'ws-themes';
-        bd.innerHTML = '<div class="ws-lite" role="dialog" aria-modal="true" aria-labelledby="ws-themes-t">' +
-            '<div class="ws-lite-head"><b id="ws-themes-t">Themes</b><button type="button" class="x" aria-label="Close"><span class="ic ic-x"></span></button></div>' +
-            '<div class="ws-lite-body"><div class="ws-theme-mode" role="group" aria-label="Brightness">' +
-                ['light', 'dark'].map(function (m) { return '<button type="button" class="ws-btn sm' + (m === mode ? ' primary' : '') + '" data-mode="' + m + '">' + (m === 'light' ? 'Light' : 'Dark') + '</button>'; }).join('') +
-            '</div>' + [['Live wallpapers', true], ['Wallpapers', false]].map(function (g) {
-                return '<h4 class="ws-themes-h">' + g[0] + '</h4><div class="ws-themes-grid">' +
-                    WALLPAPERS.filter(function (w) { return !!w.live === g[1]; }).map(function (w) {
-                        return '<button type="button" class="ws-theme-card' + (w.key === cur ? ' on' : '') + '" data-w="' + w.key + '" aria-pressed="' + (w.key === cur) + '">' +
-                            '<span class="sw" data-w="' + w.key + '">' + (w.live ? '<i class="live">Live</i>' : '') + '</span><b>' + esc(w.title) + '</b></button>';
-                    }).join('') + '</div>';
-            }).join('') +
+        bd.innerHTML = '<div class="ws-lite ws-themes-dlg" role="dialog" aria-modal="true" aria-labelledby="ws-themes-t">' +
+            '<div class="ws-lite-head"><b id="ws-themes-t">Appearance</b><button type="button" class="x" aria-label="Close"><span class="ic ic-x"></span></button></div>' +
+            '<div class="ws-lite-body">' +
+                seg('mode', 'Mode', mode, [['light', 'Light'], ['dark', 'Dark']]) +
+                seg('side', 'Sidebar', side, [['light', 'Light'], ['dark', 'Dark']]) +
+                '<span class="ws-themes-h">Colour theme</span><div class="ws-themes-grid">' +
+                WALLPAPERS.map(function (w) {
+                    return '<button type="button" class="ws-theme-card' + (w.key === cur ? ' on' : '') + '" data-w="' + w.key + '" aria-pressed="' + (w.key === cur) + '" style="--sw-c:' + w.c + '">' +
+                        '<span class="sw" data-w="' + w.key + '" aria-hidden="true"><i class="s"></i><i class="h"></i><i class="b"></i><i class="c1"></i><i class="c2"></i></span>' +
+                        '<b><i class="dot" aria-hidden="true"></i>' + esc(w.title) + '</b></button>';
+                }).join('') + '</div>' +
             '</div></div>';
         document.body.appendChild(bd);
-        // The page behind stays put while the dialog is open: a swipe that reaches
-        // the end of the wallpapers must not scroll the page underneath (phones).
+        // The page behind stays put while the dialog is open (phones).
         var root = document.documentElement, prevOverflow = root.style.overflow;
         root.style.overflow = 'hidden';
         var close = function () { bd.remove(); root.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey, true); };
         var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
         document.addEventListener('keydown', onKey, true);
+        var mark = function (sel, on) { bd.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-checked', String(b === on)); }); };
         bd.addEventListener('click', function (e) {
             if (e.target === bd || e.target.closest('.x')) return close();
-            var card = e.target.closest('[data-w]');
-            if (card && card.classList.contains('ws-theme-card')) {
+            var card = e.target.closest('.ws-theme-card');
+            if (card) {
                 applyWallpaper(card.dataset.w);
                 bd.querySelectorAll('.ws-theme-card').forEach(function (c) { c.classList.toggle('on', c === card); c.setAttribute('aria-pressed', String(c === card)); });
             }
             var m = e.target.closest('[data-mode]');
             if (m && window.WSTheme) {
-                WSTheme.set(m.dataset.mode);
-                bd.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('primary', b === m); });
-                saveSetting('theme', { wallpaper: currentWallpaper(), mode: m.dataset.mode, v: load(WALL_PICKED_KEY) === '3' ? 3 : 1 });
+                WSTheme.set(m.dataset.mode); mark('[data-mode]', m);
+                saveSetting('theme', { wallpaper: currentWallpaper(), mode: m.dataset.mode, sidebar: currentSidebar(), v: 3 });
             }
+            var sd = e.target.closest('[data-side]');
+            if (sd) { applySidebar(sd.dataset.side); mark('[data-side]', sd); }
         });
         (bd.querySelector('.ws-theme-card.on') || bd.querySelector('.ws-theme-card')).focus();
     }

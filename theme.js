@@ -45,12 +45,19 @@
     apply(read());
     // The workspace wallpaper (ui/b24.css, chosen in the shell's Themes panel), for the same reason.
     // 'azure' or 'prism' nobody picked in this design is an old default: show Canvas instead (ui/shell.js fromOldDefault).
+    // The colour theme (stored as "ws-wallpaper" for history: these were
+    // wallpapers before the professional themes). Old wallpaper picks map to
+    // the theme closest in colour; ui/shell.js keeps the same table.
+    var OLD_WALLPAPERS = { prism: 'indigo', azure: 'canvas', lagoon: 'teal', ocean: 'teal', northern: 'teal', forest: 'emerald', dusk: 'violet', aurora: 'violet',
+        sand: 'amber', graphite: 'slate', starfall: 'canvas', bokeh: 'canvas', fireflies: 'canvas', light: 'canvas' };
     try {
         var wall = localStorage.getItem('ws-wallpaper');
-        if ((wall === 'azure' || wall === 'prism') && localStorage.getItem('ws-wall-v') !== '3') wall = 'canvas';
+        if (wall && OLD_WALLPAPERS[wall]) wall = OLD_WALLPAPERS[wall];
         if (wall && /^[a-z]+$/.test(wall)) root.setAttribute('data-wallpaper', wall);
+        var side = localStorage.getItem('ws-sidebar');
+        if (side === 'dark' || side === 'light') root.setAttribute('data-sidebar', side);
     }
-    catch (e) { /* the default wallpaper is fine */ }
+    catch (e) { /* the default theme is fine */ }
 
     // "No stored choice" means light. Keep this in step with the CSS - see
     // the header comment.
