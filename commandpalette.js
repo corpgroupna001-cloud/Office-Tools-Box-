@@ -53,7 +53,7 @@
         { key: 'signature', title: 'Email Signature', href: '/signature/', icon: 'pen' },
         { key: 'typing', title: 'Typing assessment', href: '/typingtest/', icon: 'keyboard' },
         { key: 'quiz', title: 'Knowledge assessments', href: '/mcqquiz/', icon: 'quiz' },
-        { key: 'aitest', title: 'AI skills assessment', href: '/aitest/', icon: 'sparkle' },
+        { key: 'aitest', title: 'Aptitude tests', href: '/aitest/', icon: 'sparkle' },
     ];
     const NAV_TAGS = {
         home: 'home dashboard hub', crm: 'crm dashboard sales pipeline overview', contacts: 'contacts people customers clients',
@@ -61,7 +61,7 @@
         boards: 'boards kanban cards', projects: 'projects work', tasks: 'tasks todo to-do my tasks', documents: 'documents files uploads',
         calendar: 'calendar meetings events schedule', employees: 'employees team directory staff people', invoices: 'invoices billing payments finance',
         attendance: 'attendance punch clock', leave: 'leave holidays', recordings: 'wfh friday check-in video', signature: 'signature email brand',
-        typing: 'typing wpm speed test zen', quiz: 'quiz mcq brain trivia', aitest: 'ai assessment test exam skills aptitude reasoning evaluation',
+        typing: 'typing wpm speed test zen', quiz: 'quiz mcq brain trivia', aitest: 'aptitude test exam numerical verbal logical non-verbal reasoning assessment skills',
     };
     // Admin is intentionally excluded — it lives behind a password gate, and
     // surfacing it in the palette exposes the endpoint to non-admins.

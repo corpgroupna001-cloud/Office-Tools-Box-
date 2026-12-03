@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const B = require('../lib/aptitude-bank');
 
-const TOPICS = [...B.QUANT_TOPICS, ...B.REASONING_TOPICS].map(t => t.key);
+const TOPICS = [...B.QUANT_TOPICS, ...B.REASONING_TOPICS, ...B.VERBAL_TOPICS, ...B.ABSTRACT_TOPICS].map(t => t.key);
 const LEVELS = ['entry', 'mid', 'senior'];
 const N = 400;
 const n = s => Number(String(s).replace(/[^\d.-]/g, ''));
@@ -17,9 +17,9 @@ test('every topic at every level makes well-formed questions', () => {
   for (const t of TOPICS) for (const lv of LEVELS) for (let i = 0; i < N; i++) {
     const q = B.generate(t, lv, rng);
     const where = `${t}/${lv}: ${q.q}`;
-    assert.equal(q.options.length, 4, where);
-    assert.equal(new Set(q.options).size, 4, where + ' has repeated options');
-    assert.ok(Number.isInteger(q.correct) && q.correct >= 0 && q.correct <= 3, where);
+    assert.equal(q.options.length, t === 'comprehension' ? 3 : 4, where);
+    assert.equal(new Set(q.options).size, q.options.length, where + ' has repeated options');
+    assert.ok(Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.options.length, where);
     assert.ok(q.q.length > 10 && q.ex.length > 10, where);
     assert.ok(!/undefined|NaN|Infinity|\[object/.test(q.q + q.ex + q.options.join('|')), where);
     assert.equal(q.topic, t);
@@ -163,4 +163,62 @@ test('buildSet spreads questions over topics without repeats', () => {
   assert.equal(new Set(set.map(q => q.q)).size, 10);
   // More topics than questions: a random subset, one question each.
   assert.equal(new Set(B.buildSet(B.REASONING_TOPICS.map(t => t.key), 5, 'entry', B.rngFrom(8)).map(q => q.topic)).size, 5);
+});
+
+test('verbal content: every statement has a valid verdict and every word item four distinct options', () => {
+  const VB = require('../lib/verbal-bank');
+  for (const p of VB.PASSAGES) {
+    assert.ok(p.text.length > 120 && p.s.length >= 4, p.title);
+    for (const [stmt, verdict, why] of p.s) {
+      assert.ok(['True', 'False', 'Cannot say'].includes(verdict), stmt);
+      assert.ok(stmt.length > 15 && why.length > 10, stmt);
+    }
+    // A fair passage set has more than one kind of answer.
+    assert.ok(new Set(p.s.map(x => x[1])).size >= 2, p.title);
+  }
+  for (const [w, syn, ant, others] of VB.WORDS) {
+    const all = [syn, ant, ...others].map(x => x.toLowerCase());
+    assert.equal(new Set(all).size, 5, w);
+    assert.ok(!all.includes(w.toLowerCase()), w);
+  }
+  for (const [a, b, c, ans, wrong] of VB.ANALOGIES) assert.equal(new Set([ans, ...wrong]).size, 4, `${a}:${b}::${c}`);
+  for (const [words, odd] of VB.ODD_WORDS) { assert.equal(new Set(words).size, 4); assert.ok(words.includes(odd)); }
+  // Comprehension questions keep the passage and the statement, and mark the verdict the content gives.
+  const rng = B.rngFrom(31);
+  for (let i = 0; i < 300; i++) {
+    const q = B.generate('comprehension', 'mid', rng);
+    const stmt = /Statement: (.*)$/.exec(q.q)[1];
+    const item = VB.PASSAGES.flatMap(p => p.s).find(x => x[0] === stmt);
+    assert.equal(q.options[q.correct], item[1], stmt);
+  }
+});
+
+test('figure series: the marked figure continues every change shown, and no other option does', () => {
+  const rng = B.rngFrom(41);
+  const norm = r => ((r % 360) + 360) % 360;
+  for (const lv of LEVELS) for (let i = 0; i < N; i++) {
+    const q = B.generate('figseries', lv, rng);
+    const { seq, opts } = q.fig;
+    // The next value of each feature, read from the four figures alone.
+    const next = (get, wrap) => {
+      const v = seq.map(get), d = v.slice(1).map((x, k) => x - v[k]);
+      if (d.every(x => x === 0)) return v[3];
+      if (wrap === 2) return v[2];                         // shading alternates
+      const step = d[0]; assert.ok(d.every(x => wrap ? ((x - step) % wrap === 0) : x === step), q.ex);
+      return wrap ? ((v[3] + step) % wrap + wrap) % wrap : v[3] + step;
+    };
+    const want = { n: next(f => f.n), r: norm(next(f => f.r)), f: next(f => f.f, 2), d: next(f => f.d), m: next(f => f.m, 4) };
+    const fits = f => f.n === want.n && norm(f.r) === want.r && f.f === want.f && f.d === want.d && (f.m === want.m || (seq[0].m === -1 && f.m === -1));
+    assert.ok(fits(opts[q.correct]), q.ex + ' ' + JSON.stringify({ seq, ans: opts[q.correct] }));
+    assert.equal(opts.filter(fits).length, 1, 'exactly one figure fits: ' + q.ex);
+  }
+});
+
+test('odd figure out: exactly one figure is mirrored, and it is the marked one', () => {
+  const rng = B.rngFrom(43);
+  for (const lv of LEVELS) for (let i = 0; i < 200; i++) {
+    const q = B.generate('figodd', lv, rng);
+    assert.deepEqual(q.fig.opts.map((f, k) => f.x ? k : -1).filter(k => k >= 0), [q.correct]);
+    assert.equal(new Set(q.fig.opts.map(f => f.r)).size, 4, 'four different angles');
+  }
 });

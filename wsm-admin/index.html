@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>WorkSuite Admin</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon-admin.svg"><link rel="apple-touch-icon" href="/icon-192.png">
     <script src="/ui/vendor/chart.umd.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Inter:wght@400;600;900&display=swap" rel="stylesheet">
     <script src="/theme.js"></script>
@@ -677,9 +678,9 @@
                 </div>
 
                 <div class="glass rounded-2xl p-4 mb-6 flex flex-wrap gap-3 items-center">
-                    <input id="ai-search" type="text" placeholder="Search by employee ID, name, email or role…"
+                    <input id="ai-search" type="text" placeholder="Search by employee ID, name, email or test…"
                         class="glass flex-1 min-w-[180px] px-4 py-2 rounded-xl text-sm font-medium placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400/40">
-                    <select id="ai-role" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Role"><option value="">All roles</option></select>
+                    <select id="ai-role" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Test"><option value="">All tests</option></select>
                     <select id="ai-level" class="glass px-4 py-2 rounded-xl text-sm font-bold focus:outline-none" aria-label="Seniority">
                         <option value="">All levels</option><option value="entry">Foundation</option><option value="mid">Intermediate</option><option value="senior">Advanced</option>
                     </select>
@@ -706,8 +707,8 @@
                         </table>
                     </div>
                     <div id="ai-empty" class="hidden p-16 text-center text-slate-400">
-                        <p class="font-bold text-lg mb-1">No AI assessments yet</p>
-                        <p class="text-sm">Results appear here when employees finish an AI skills assessment.</p>
+                        <p class="font-bold text-lg mb-1">No aptitude test results yet</p>
+                        <p class="text-sm">Results appear here when employees finish an aptitude test in exam mode.</p>
                     </div>
                 </div>
             </div>
@@ -1513,7 +1514,7 @@
                 { label: 'Tools', items: [
                     { key: 'results',    title: 'Typing',        icon: 'keyboard',    tab: 'results' },
                     { key: 'quizzes',    title: 'Quizzes',       icon: 'quiz',        tab: 'quizzes' },
-                    { key: 'aitests',    title: 'AI assessments', icon: 'sparkle',    tab: 'aitests' },
+                    { key: 'aitests',    title: 'Aptitude tests', icon: 'sparkle',    tab: 'aitests' },
                     { key: 'email', title: 'Email monitoring', icon: 'chat', tab: 'email' },
                     { key: 'bitrix',     title: 'Bitrix24',      icon: 'chat',        tab: 'bitrix' },
                     { key: 'audit', title: 'Audit log', icon: 'report', tab: 'audit' },
@@ -1950,8 +1951,14 @@
         // and sections are its own. details is absent before the migration.
         let aiData = null, aiSectionChart = null, aiBandChart = null;
         const AI_BANDS = [['expert', 'Outstanding'], ['strong', 'Strong'], ['proficient', 'Proficient'], ['developing', 'Developing'], ['foundation', 'Needs development']];
-        const AI_LEVEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced' };
-        const AI_SECTIONS = [['aptitude', 'Quantitative aptitude'], ['reasoning', 'Logical reasoning'], ['verbal', 'Verbal and communication'], ['role', 'Role knowledge'], ['situational', 'Workplace judgement']];
+        // Older results carry a seniority level; aptitude tests carry the test (difficulty is the test key).
+        const AI_LEVEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced', mixed: 'Exam', numerical: 'Exam', verbal: 'Exam', logical: 'Exam', abstract: 'Exam', full: 'Exam' };
+        /** The sections the rows have results for, most common first (at most eight). */
+        function aiSectionKeys(rows) {
+            const m = new Map();
+            rows.forEach(r => ((r.details && r.details.sections) || []).forEach(s => { if (!m.has(s.key)) m.set(s.key, [s.key, s.name, 0]); m.get(s.key)[2]++; }));
+            return [...m.values()].sort((a, b) => b[2] - a[2]).slice(0, 8).map(x => [x[0], x[1]]);
+        }
         function aiBandOf(r) {
             const d = r.details || {};
             if (d.band) return d.band;
@@ -1964,7 +1971,7 @@
 
         async function loadAiTests() {
             if (!adminAuthenticated) return;
-            document.getElementById('ai-tbody').innerHTML = '<tr><td colspan="9" class="p-8 text-center text-slate-400 font-bold animate-pulse">Loading AI assessments…</td></tr>';
+            document.getElementById('ai-tbody').innerHTML = '<tr><td colspan="9" class="p-8 text-center text-slate-400 font-bold animate-pulse">Loading aptitude test results…</td></tr>';
             try {
                 const r = await adminFetch({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ai_assessments' }) });
                 const data = await r.json();
@@ -1973,7 +1980,7 @@
                 document.getElementById('ai-missing').classList.toggle('hidden', !aiData.length || aiData.some(x => x.details));
                 const roles = [...new Set(aiData.map(aiRole).filter(Boolean))].sort((a, b) => a.localeCompare(b));
                 const sel = document.getElementById('ai-role'), keep = sel.value;
-                sel.innerHTML = '<option value="">All roles</option>' + roles.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+                sel.innerHTML = '<option value="">All tests</option>' + roles.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
                 sel.value = roles.includes(keep) ? keep : '';
                 renderAiTests();
             } catch (e) {
@@ -2055,6 +2062,7 @@
         function renderAiCharts(rows) {
             if (!window.Chart) return;
             const ink = chartInk();
+            const AI_SECTIONS = aiSectionKeys(rows);
             const avgs = AI_SECTIONS.map(([k]) => {
                 const v = rows.map(r => ((r.details && r.details.sections) || []).find(x => x.key === k)).filter(Boolean);
                 return v.length ? Math.round(v.reduce((s, x) => s + x.pct, 0) / v.length) : 0;
@@ -2092,7 +2100,8 @@
         document.addEventListener('admin-refresh', e => { if (e.detail && e.detail.tab === 'aitests') loadAiTests(); });
         document.getElementById('ai-export').addEventListener('click', () => {
             const rows = aiFiltered();
-            const head = ['Employee ID', 'Name', 'Email', 'Company', 'Role', 'Level', 'Length', 'Score %', 'Band', 'Questions right', 'Questions', 'Written /10',
+            const AI_SECTIONS = aiSectionKeys(rows);
+            const head = ['Employee ID', 'Name', 'Email', 'Company', 'Test', 'Mode', 'Length', 'Score %', 'Band', 'Questions right', 'Questions', 'Written /10',
                           ...AI_SECTIONS.map(x => x[1] + ' %'), 'Time (s)', 'Tab switches', 'Time ran out', 'Date'];
             const body = rows.map(r => {
                 const d = r.details || {}, secs = d.sections || [];

@@ -1,7 +1,8 @@
-// The AI skills assessment (lib/ai-assessment.js and /api/quiz's assessment
-// and grade modes), with Supabase Auth and Groq stubbed: the answers stay
-// sealed until grading, a token cannot be read, altered, reused by someone
-// else or used after it expires, and the server - not the browser - scores.
+// The aptitude tests (lib/ai-assessment.js and /api/quiz's assessment, check
+// and grade modes), with Supabase stubbed: answers stay sealed until grading,
+// a token cannot be read, altered, reused by someone else or used after it
+// expires, practice answers are revealed one at a time and never saved, and
+// the server - not the browser - scores, ranks and saves exams.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const A = require('../lib/ai-assessment');
@@ -10,14 +11,14 @@ const ME = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const TOKENS = { 'tok-me': ME, 'tok-other': OTHER };
 
-Object.assign(process.env, { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GROQ_API_KEY: 'groq-test', ASSESSMENT_SECRET: 'secret-test' });
+Object.assign(process.env, { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', ASSESSMENT_SECRET: 'secret-test' });
+delete process.env.GROQ_API_KEY;
 
 // quiz_results as the server sees it: the unique index on details->>'jti'.
 let saved = [];
-
-// Groq: each section prompt gets questions whose correct option is always index 1.
-let groqCalls = 0;
-let gradeReply = null;
+// Earlier attempts by other people, returned by the percentile query.
+let others = [];
+let lastQuery = '';
 global.fetch = async (url, init = {}) => {
   const u = new URL(String(url));
   if (u.pathname === '/auth/v1/user') {
@@ -31,20 +32,8 @@ global.fetch = async (url, init = {}) => {
     saved.push(row);
     return new Response(null, { status: 201 });
   }
-  if (u.hostname === 'api.groq.com' && u.pathname.endsWith('/models')) return new Response(JSON.stringify({ data: [{ id: 'llama-3.3-70b-versatile' }] }));
-  if (u.hostname === 'api.groq.com') {
-    groqCalls++;
-    const prompt = JSON.parse(init.body).messages[1].content;
-    let content;
-    if (/written-response task/.test(prompt)) content = { title: 'Reply to an upset customer', scenario: 'A customer received a damaged order for the second time and is angry.', ask: 'Write the email you would send them.', rubric: ['Apologises', 'Gives a concrete fix', 'Professional tone'] };
-    else if (/<<<ANSWER/.test(prompt)) content = gradeReply;
-    else {
-      const n = Number(/Write (\d+) multiple-choice/.exec(prompt)[1]);
-      const sec = /"(.+?)" section/.exec(prompt)[1];
-      content = { questions: Array.from({ length: n }, (_, i) => ({ q: `${sec} question ${i + 1}?`, options: ['w', 'right', 'x', 'y'], answer: 'right', correct: 1, ex: 'Because.', skill: 'skill' })) };
-    }
-    return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }));
-  }
+  if (u.pathname === '/rest/v1/quiz_results') { lastQuery = decodeURIComponent(u.search); return new Response(JSON.stringify(others)); }
+  if (u.hostname === 'api.groq.com') throw new Error('the aptitude tests must not call the AI');
   throw new Error('unexpected fetch ' + url);
 };
 const handler = require('../api/quiz.js');
@@ -61,62 +50,32 @@ function call(body, token = 'tok-me') {
     handler({ method: 'POST', headers: token ? { authorization: 'Bearer ' + token } : {}, body }, res);
   });
 }
+/** The answers inside a token, for choosing right and wrong picks in a test. */
+const answersOf = token => A.unseal(token, 'secret-test').answers;
 
-test('setup is normalised: tracks, topics, levels and lengths fall back, text is trimmed and capped', () => {
-  const s = A.normaliseSetup({ role: '  Sales\n\nexecutive  ' + 'x'.repeat(200), level: 'wizard', length: 'forever', focus: 'CRM' });
-  assert.equal(s.track, 'comprehensive');
-  assert.equal(s.level, 'mid');
-  assert.equal(s.length, 'standard');
-  assert.ok(s.role.startsWith('Sales executive'));
-  assert.ok(s.role.length <= 80);
-  assert.equal(A.normaliseSetup({}).role, 'General office professional');
-  // The topic tracks take no role, and only their own topics (all of them by default).
-  const apt = A.normaliseSetup({ track: 'aptitude', role: 'Ignored', focus: 'Ignored', topics: ['percent', 'series', 'nope', 'data'] });
-  assert.deepEqual([apt.role, apt.focus, apt.topics], ['', '', ['percent', 'data']]);
-  assert.equal(A.normaliseSetup({ track: 'reasoning' }).topics.length, 11);
-  assert.equal(A.titleOf(apt), 'Quantitative aptitude');
-  assert.equal(A.normaliseSetup({ track: '__proto__' }).track, 'comprehensive');
+test('setup: unknown tests and modes fall back to the mixed exam', () => {
+  assert.deepEqual(A.normaliseSetup({}), { test: 'mixed', mode: 'exam' });
+  assert.deepEqual(A.normaliseSetup({ test: 'verbal', run: 'practice' }), { test: 'verbal', mode: 'practice' });
+  assert.deepEqual(A.normaliseSetup({ test: '__proto__', run: 'cheat' }), { test: 'mixed', mode: 'exam' });
 });
 
-test('the plan: sections per track, questions spread evenly, minutes per length', () => {
-  const sizes = setup => A.plan(A.normaliseSetup(setup)).map(s => [s.key, s.kind, s.n]);
-  assert.deepEqual(sizes({ length: 'quick' }), [['aptitude', 'bank', 3], ['reasoning', 'bank', 3], ['verbal', 'ai', 3], ['role', 'ai', 3], ['situational', 'ai', 3]]);
-  assert.deepEqual(sizes({ track: 'aptitude', topics: ['percent', 'data'], length: 'standard' }), [['percent', 'bank', 13], ['data', 'bank', 12]]);
-  assert.deepEqual(sizes({ track: 'verbal', length: 'full' }).map(x => x[2]), [10, 10, 10, 10]);
-  assert.deepEqual(sizes({ track: 'role', length: 'quick' }), [['role', 'ai', 8], ['situational', 'ai', 7]]);
-  assert.equal(A.minutesFor({ track: 'reasoning', length: 'quick' }), 15);
-  assert.equal(A.minutesFor({ track: 'comprehensive', length: 'quick' }), 23);
+test('the catalogue: the mixed test is 15 questions in 12 minutes, like the standard format', () => {
+  const sizes = k => A.plan({ test: k, mode: 'exam' }).map(s => s.n);
+  assert.deepEqual(sizes('mixed'), [4, 4, 4, 3]);
+  assert.equal(A.TESTS.mixed.minutes, 12);
+  for (const k of Object.keys(A.TESTS)) {
+    const p = A.plan({ test: k, mode: 'exam' });
+    assert.ok(p.every(s => s.topics.length && s.n > 0), k);
+  }
+  assert.equal(sizes('full').reduce((a, b) => a + b), 30);
 });
 
-test('AI questions survive only when their answer key is consistent', () => {
-  const ok = { q: 'Which word means "brief"?', options: ['Concise', 'Lengthy', 'Vague', 'Late'], answer: 'Concise', correct: 0, ex: 'Concise means short and clear.', skill: 'vocab' };
-  const got = A.validQuestions({ questions: [
-    ok, { ...ok }, // duplicate
-    { ...ok, q: 'Three options?', options: ['a', 'b', 'c'] },
-    { ...ok, q: 'Correct out of range?', correct: 4 },
-    { ...ok, q: 'Repeated options?', options: ['a', 'a', 'b', 'c'] },
-    { ...ok, q: 'Blank option?', options: ['a', ' ', 'b', 'c'] },
-    { ...ok, q: 'No answer text given?', answer: undefined },
-    { ...ok, q: 'Answer text names another option?', answer: 'Lengthy' },
-    { ...ok, q: 'A fine second question?', options: ['Lengthy', 'Concise', 'Vague', 'Late'], answer: 'concise', correct: '1' },
-  ] }, 'vocabulary');
-  assert.deepEqual(got.map(q => q.q), ['Which word means "brief"?', 'A fine second question?']);
-  assert.equal(got[1].correct, 1);
-  assert.equal(got[0].section, 'vocabulary');
-});
-
-test('the two broken questions people saw are now rejected', () => {
-  // The key said 108 while the working said 102.
-  const hours = { q: 'A developer estimates 120 hours. After a week 15% is done. How many hours are left?', options: ['102', '108', '96', '18'], answer: '108', correct: 1,
-    ex: '15% of 120 is 18 hours, so 120-18=102 hours left. The correct option is 102.', skill: 'percent' };
-  // The key said 30 while the working said 26, then argued with itself.
-  const series = { q: 'Which pattern continues the series: 2, 5, 10, 17, ?', options: ['26', '30', '24', '28'], answer: '30', correct: 1,
-    ex: 'Each term adds successive odd numbers: +3, +5, +7, so next add +9 to 17 giving 26; however 26 is option 0, correct index is 0. Correction: the series adds 3,5,7,9 so 17+9=26, making option 0 correct.', skill: 'series' };
-  assert.deepEqual(A.validQuestions({ questions: [hours, series] }, 'aptitude'), []);
-  // Even with the key "fixed" to agree with its text, a self-correcting explanation is not trusted.
-  assert.deepEqual(A.validQuestions({ questions: [{ ...series, answer: '26', correct: 0 }] }, 'reasoning'), []);
-  // A consistent numeric question passes.
-  assert.equal(A.validQuestions({ questions: [{ ...hours, answer: '102', correct: 0 }] }, 'aptitude').length, 1);
+test('each section gets harder: easy, then medium, then hard', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(i => A.levelAt(i, 6)), ['entry', 'entry', 'mid', 'mid', 'senior', 'senior']);
+  const qs = A.buildSection({ key: 'numerical', n: 9, topics: A.POOLS.numerical });
+  assert.equal(qs.length, 9);
+  assert.equal(new Set(qs.map(q => q.q)).size, 9, 'no question repeated');
+  assert.deepEqual(qs.map(q => q.level), ['entry', 'entry', 'entry', 'mid', 'mid', 'mid', 'senior', 'senior', 'senior']);
 });
 
 test('the sealed token hides the answers and rejects tampering and the wrong key', () => {
@@ -130,138 +89,108 @@ test('the sealed token hides the answers and rejects tampering and the wrong key
   assert.equal(A.unseal('nope', 'k1'), null);
 });
 
-test('scoring is per section, ignores invalid picks, and weights writing at 20%', () => {
-  const sealed = { answers: [0, 1, 2, 3, 0], ex: ['a', 'b', 'c', 'd', 'e'], sections: [{ key: 's1', name: 'One', n: 2 }, { key: 's2', name: 'Two', n: 3 }] };
+test('scoring is per section and per topic and ignores invalid picks', () => {
+  const sealed = { answers: [0, 1, 2, 3, 0], ex: ['a', 'b', 'c', 'd', 'e'], topics: ['percent', 'percent', 'series', 'series', 'data'],
+    sections: [{ key: 's1', name: 'One', n: 2 }, { key: 's2', name: 'Two', n: 3 }] };
   const s = A.scoreChoices(sealed, [0, 1, 7, null, 0]);
   assert.deepEqual(s.sections.map(x => [x.right, x.total]), [[2, 2], [1, 3]]);
-  assert.equal(s.right, 3);
-  assert.equal(s.pct, 60);
+  assert.deepEqual(s.topics.map(x => [x.key, x.right, x.total, x.pct]), [['percent', 2, 2, 100], ['series', 0, 2, 0], ['data', 1, 1, 100]]);
+  assert.deepEqual([s.right, s.answered, s.pct], [3, 3, 60]);
   assert.equal(s.review[2].pick, null);
-  assert.equal(A.overall(60, 10, true), 68);
-  assert.equal(A.overall(60, 0, false), 60);
   assert.equal(A.band(86).key, 'expert');
   assert.equal(A.band(39).key, 'foundation');
 });
 
-test('the report written from scores names the strong and weak topics and plans for the weak', () => {
-  const r = A.fallbackReport({ right: 6, total: 10, pct: 60, review: [], sections: [
-    { key: 'percent', name: 'Percentages', right: 4, total: 4, pct: 100 },
-    { key: 'timework', name: 'Time and work', right: 1, total: 4, pct: 25 },
-    { key: 'series', name: 'Number series', right: 1, total: 2, pct: 50 },
-  ] });
+test('the percentile counts the share who scored lower, ties as half', () => {
+  assert.equal(A.percentile([], 80), null);
+  assert.deepEqual(A.percentile([40, 60, 80, 100], 80), { percentile: 63, takers: 4 });
+  assert.deepEqual(A.percentile([10, 20], 90), { percentile: 100, takers: 2 });
+  assert.deepEqual(A.percentile([90, 95], 10), { percentile: 0, takers: 2 });
+});
+
+test('the report names strengths and weak topics, with a tip for each weak topic', () => {
+  const r = A.writeReport({ right: 6, total: 10, answered: 9, pct: 60, review: [],
+    sections: [{ key: 'a', name: 'Numerical reasoning', right: 4, total: 4, pct: 100 }, { key: 'b', name: 'Logical reasoning', right: 2, total: 6, pct: 33 }],
+    topics: [{ key: 'percent', name: 'Percentages', right: 4, total: 4, pct: 100 }, { key: 'syllogism', name: 'Syllogisms', right: 0, total: 3, pct: 0 }, { key: 'series', name: 'Number series', right: 2, total: 3, pct: 67 }] },
+  { percentile: 70, takers: 12 });
   assert.match(r.summary, /6 of 10/);
-  assert.match(r.strengths[0], /Percentages/);
-  assert.deepEqual(r.focus.map(x => x.split(':')[0]), ['Time and work', 'Number series']);
-  assert.match(r.plan[0], /^Time and work/);
+  assert.match(r.summary, /left 1 unanswered/);
+  assert.match(r.summary, /better than 70% of the 12 other attempts/);
+  assert.match(r.strengths[0], /Numerical reasoning/);
+  assert.deepEqual(r.focus, ['Syllogisms: 0 of 3']);
+  assert.match(r.plan[0], /^Syllogisms/);
+  assert.match(r.plan[1], /^Pace/);
 });
 
-test('a grade with no written answer scores the writing 0 whatever the model says', () => {
-  const g = A.validGrade({ writing: { score: 9, feedback: 'x' }, report: { summary: 'ok' } }, true, '   ');
-  assert.equal(g.writing.score, 0);
-  assert.equal(A.validGrade({ report: {} }, false, ''), null);
-});
-
-/** The answers inside a token, for choosing right and wrong picks in a test. */
-const answersOf = token => A.unseal(token, 'secret-test').answers;
-
-test('assessment: signed-in only; questions arrive without their answers', async () => {
+test('assessment: signed in only; built instantly with no AI; answers stay sealed', async () => {
   assert.equal((await call({ mode: 'assessment' }, null)).code, 401);
-  groqCalls = 0;
-  const r = await call({ mode: 'assessment', role: 'Sales executive', level: 'entry', length: 'quick' });
+  const r = await call({ mode: 'assessment', test: 'mixed' });
   assert.equal(r.code, 200);
-  assert.equal(groqCalls, 4, 'three AI sections and the written task, in parallel; aptitude and reasoning need no AI');
-  assert.deepEqual(r.body.sections.map(s => [s.key, s.count]), [['aptitude', 3], ['reasoning', 3], ['verbal', 3], ['role', 3], ['situational', 3]]);
+  assert.deepEqual(r.body.sections.map(s => [s.key, s.count]), [['numerical', 4], ['verbal', 4], ['logical', 4], ['abstract', 3]]);
   assert.equal(r.body.questions.length, 15);
-  assert.equal(r.body.setup.minutes, 23);
-  assert.equal(r.body.setup.title, 'Sales executive');
-  assert.ok(r.body.writing && r.body.writing.ask);
-  for (const q of r.body.questions) { assert.equal(q.correct, undefined); assert.equal(q.ex, undefined); assert.equal(q.options.length, 4); }
-  assert.ok(!('rubric' in r.body.writing));
-  assert.ok(!JSON.stringify(r.body).includes('Because.'));
+  assert.deepEqual([r.body.setup.minutes, r.body.setup.name, r.body.setup.mode], [12, 'Mixed aptitude test', 'exam']);
+  for (const q of r.body.questions) { assert.equal(q.correct, undefined); assert.equal(q.ex, undefined); assert.ok(q.options.length >= 3); }
+  assert.ok(r.body.questions.filter(q => q.section === 'abstract').every(q => q.fig && q.fig.opts.length === 4), 'non-verbal questions carry their figures');
 });
 
-test('assessment: the aptitude track is made entirely by code, even without an AI key', async () => {
-  const key = process.env.GROQ_API_KEY;
-  delete process.env.GROQ_API_KEY;
-  try {
-    groqCalls = 0;
-    const r = await call({ mode: 'assessment', track: 'aptitude', topics: ['data', 'percent'], length: 'quick' });
-    assert.equal(r.code, 200);
-    assert.equal(groqCalls, 0);
-    assert.deepEqual(r.body.sections.map(s => [s.key, s.count]), [['percent', 8], ['data', 7]]);
-    assert.equal(r.body.writing, null);
-    assert.ok(r.body.questions.filter(q => q.section === 'data').every(q => q.data && q.data.rows.length === 4), 'data questions carry their table');
-    // Graded without the AI: the report is written from the scores.
-    const ans = answersOf(r.body.token);
-    saved = [];
-    const g = await call({ mode: 'grade', token: r.body.token, choices: ans.map((a, i) => (i < 8 ? a : (a + 1) % 4)) });
-    assert.equal(g.code, 200);
-    assert.equal(groqCalls, 0);
-    assert.deepEqual([g.body.right, g.body.total], [8, 15]);
-    assert.equal(g.body.reportSource, 'scores');
-    assert.match(g.body.report.summary, /8 of 15/);
-    assert.deepEqual(g.body.sections.map(s => [s.key, s.right]), [['percent', 8], ['data', 0]]);
-    assert.equal(saved[0].details.track, 'aptitude');
-    assert.equal(saved[0].ai_topic, 'Quantitative aptitude');
-    // A track that needs the AI is still refused without a key.
-    assert.equal((await call({ mode: 'assessment', track: 'verbal' })).code, 503);
-  } finally { process.env.GROQ_API_KEY = key; }
+test('check: practice reveals one answer at a time; an exam never does', async () => {
+  const p = (await call({ mode: 'assessment', test: 'logical', run: 'practice' })).body;
+  assert.equal(p.setup.minutes, 0, 'practice is untimed');
+  const ans = answersOf(p.token);
+  const c = await call({ mode: 'check', token: p.token, index: 2, pick: ans[2] });
+  assert.equal(c.code, 200);
+  assert.deepEqual([c.body.correct, c.body.right], [ans[2], true]);
+  assert.ok(c.body.ex.length > 5);
+  assert.equal((await call({ mode: 'check', token: p.token, index: 99, pick: 0 })).code, 400);
+  const e = (await call({ mode: 'assessment', test: 'logical' })).body;
+  assert.equal((await call({ mode: 'check', token: e.token, index: 0, pick: 0 })).code, 403);
 });
 
-test('grade: the server scores, marks the writing and reveals the answers', async () => {
-  const t = (await call({ mode: 'assessment', role: 'Support', length: 'quick' })).body;
-  gradeReply = { writing: { score: 8, feedback: 'Clear and specific.', strengths: ['Apology'], improvements: ['Shorter'] },
-    report: { headline: 'Solid all-rounder', summary: 'Good aptitude.', strengths: ['Numbers'], focus: ['Reasoning'], plan: ['Practice'] } };
+test('grade: the server scores, ranks against others on the same test, saves, and reveals', async () => {
+  const t = (await call({ mode: 'assessment', test: 'numerical' })).body;
   const ans = answersOf(t.token);
-  const choices = ans.map((a, i) => (i < 10 ? a : (a + 1) % 4)); // 10 of 15 right
+  const choices = ans.map((a, i) => (i < 9 ? a : null)); // 9 of 12 right, 3 left blank
   saved = [];
-  const r = await call({ mode: 'grade', token: t.token, choices, answer: 'Dear customer, I am sorry...', time_sec: 999999, away: 2, auto: false });
+  others = [{ accuracy: 50, user_id: OTHER }, { accuracy: 90, user_id: OTHER }, { accuracy: 75, user_id: OTHER }, { accuracy: 100, user_id: ME }];
+  const r = await call({ mode: 'grade', token: t.token, choices, time_sec: 999999, away: 2, auto: false });
   assert.equal(r.code, 200);
-  assert.equal(r.body.right, 10);
-  assert.equal(r.body.mcqPct, 67);
-  assert.equal(r.body.writing.score, 8);
-  assert.equal(r.body.reportSource, 'ai');
-  assert.equal(r.body.overall, Math.round(67 * 0.8 + 80 * 0.2));
-  assert.equal(r.body.review[14].correct, 1);
-  assert.equal(r.body.review[14].ex, 'Because.');
-  assert.deepEqual(r.body.task.rubric, ['Apologises', 'Gives a concrete fix', 'Professional tone']);
+  assert.deepEqual([r.body.right, r.body.answered, r.body.total, r.body.pct], [9, 9, 12, 75]);
+  assert.match(lastQuery, /details->>test=eq\.numerical/);
+  assert.deepEqual(r.body.rank, { percentile: 50, takers: 3 }, 'my own earlier attempts are not in the comparison');
+  assert.match(r.body.report.summary, /better than 50% of the 3 other attempts/);
+  assert.equal(r.body.review[0].correct, ans[0]);
+  assert.ok(r.body.review[0].ex);
 
-  // Saved by the server, with the scores it worked out.
   assert.equal(r.body.saved, true);
   assert.equal(saved.length, 1);
   const row = saved[0];
-  assert.equal(row.user_id, ME);
-  assert.equal(row.category, 'ai-assessment');
-  assert.equal(row.full_name, 'Maya Manager');
-  assert.deepEqual([row.score, row.total, row.accuracy], [10, 15, r.body.overall]);
+  assert.deepEqual([row.user_id, row.category, row.ai_topic, row.ai_generated], [ME, 'ai-assessment', 'Numerical reasoning', false]);
+  assert.deepEqual([row.score, row.total, row.accuracy], [9, 12, 75]);
   assert.equal(row.violations, 2);
   assert.ok(row.time_sec < 60, 'time taken is capped at the time since the test was issued');
-  assert.equal(row.details.sections.length, 5);
-  assert.equal(row.details.track, 'comprehensive');
-  assert.equal(row.details.writing.score, 8);
-  assert.equal(row.details.band, r.body.band.key);
-  assert.ok(row.details.jti);
+  assert.deepEqual([row.details.test, row.details.percentile, row.details.sections.length], ['numerical', 50, 4]);
+  assert.ok(row.details.topics.length >= 4);
 
   // The answers are out now: the same test cannot be graded again.
-  const again = await call({ mode: 'grade', token: t.token, choices: t.questions.map(() => 1), answer: 'x' });
-  assert.equal(again.code, 409);
+  assert.equal((await call({ mode: 'grade', token: t.token, choices })).code, 409);
   assert.equal(saved.length, 1);
 });
 
-test('grade: someone else\'s token, an altered one and a failed report are handled', async () => {
-  const t = (await call({ mode: 'assessment', role: 'Support', length: 'quick' })).body;
-  assert.equal((await call({ mode: 'grade', token: t.token, choices: [] }, 'tok-other')).code, 403);
-  assert.equal((await call({ mode: 'grade', token: t.token.slice(0, -3) + 'AAA', choices: [] })).code, 400);
-  gradeReply = { nonsense: true };
-  const r = await call({ mode: 'grade', token: t.token, choices: answersOf(t.token), answer: 'x' });
-  assert.equal(r.code, 200, 'the scores stand without the AI report');
-  assert.equal(r.body.reportSource, 'scores');
-  assert.ok(r.body.report && r.body.report.summary, 'a report written from the scores instead');
-  assert.equal(r.body.writing, null);
-  assert.equal(r.body.overall, 100, 'without a marked answer, the multiple choice is the whole score');
+test('grade: practice is scored but never saved or ranked', async () => {
+  const p = (await call({ mode: 'assessment', test: 'abstract', run: 'practice' })).body;
+  saved = []; others = [{ accuracy: 10, user_id: OTHER }];
+  const r = await call({ mode: 'grade', token: p.token, choices: answersOf(p.token) });
+  assert.equal(r.code, 200);
+  assert.deepEqual([r.body.pct, r.body.practice, r.body.saved, r.body.rank], [100, true, false, null]);
+  assert.equal(saved.length, 0);
 });
 
-test('grade: an expired token is refused', async () => {
-  const sealed = A.seal({ v: 1, uid: ME, exp: Date.now() - 1, answers: [], ex: [], sections: [], setup: {} }, 'secret-test');
-  assert.equal((await call({ mode: 'grade', token: sealed, choices: [] })).code, 410);
+test('grade: someone else\'s token, an altered one, an old-format one and an expired one are refused', async () => {
+  const t = (await call({ mode: 'assessment' })).body;
+  assert.equal((await call({ mode: 'grade', token: t.token, choices: [] }, 'tok-other')).code, 403);
+  assert.equal((await call({ mode: 'grade', token: t.token.slice(0, -3) + 'AAA', choices: [] })).code, 400);
+  const old = A.seal({ v: 1, uid: ME, exp: Date.now() + 1e6, answers: [], ex: [], sections: [], setup: {} }, 'secret-test');
+  assert.equal((await call({ mode: 'grade', token: old, choices: [] })).code, 400);
+  const expired = A.seal({ v: 2, uid: ME, exp: Date.now() - 1, answers: [], ex: [], sections: [], setup: {} }, 'secret-test');
+  assert.equal((await call({ mode: 'grade', token: expired, choices: [] })).code, 410);
 });
