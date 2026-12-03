@@ -1,11 +1,10 @@
-// AI quiz generator and the AI skills assessment (one function: the Hobby
-// plan allows 12, see README).
-//   POST { topic, difficulty }               -> { questions: [...] }  10 fresh MCQs (/mcqquiz)
-//   POST { mode: 'assessment', track, topics, role, level, length, focus }
-//        -> a test for the track (and a written task), answers sealed (/aitest)
-//   POST { mode: 'grade', token, choices, answer }
-//        -> section scores, the marked written answer and an AI report
-// The assessment logic lives in lib/ai-assessment.js.
+// The AI quiz generator and the aptitude tests (one function: the Hobby plan
+// allows 12, see README).
+//   POST { topic, difficulty }                 -> { questions: [...] }  10 fresh MCQs (/mcqquiz), AI
+//   POST { mode: 'assessment', test, run }     -> an aptitude test (run: exam|practice) (/aitest)
+//   POST { mode: 'check', token, index, pick } -> one answer, practice mode only
+//   POST { mode: 'grade', token, choices }     -> scores, percentile, report, answers
+// The aptitude tests need no AI: lib/ai-assessment.js and lib/aptitude-bank.js.
 const { readJson, sessionUser } = require('../lib/request-auth');
 const A = require('../lib/ai-assessment');
 
@@ -15,23 +14,24 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  // Signed-in employees only: the Groq key is ours and has a quota.
+  // Signed-in employees only: results are saved against the person, and the
+  // Groq key behind the quiz generator is ours and has a quota.
   const user = await sessionUser(req);
-  if (!user) return res.status(401).json({ error: 'not_signed_in', message: 'Sign in to use AI generation.' });
+  if (!user) return res.status(401).json({ error: 'not_signed_in', message: 'Sign in to take a test.' });
 
   const apiKey = process.env.GROQ_API_KEY || process.env.GROQ_API || process.env.GROQ_KEY || '';
   const body = readJson(req);
   if (!body) return res.status(400).json({ error: 'Invalid JSON' });
-  // The aptitude and reasoning tracks are made by code and need no AI key;
-  // everything else does.
-  const keyless = assessmentSecret('') && (body.mode === 'grade' || (body.mode === 'assessment' && A.plan(A.normaliseSetup(body)).every(s => s.kind === 'bank')));
-  if (!apiKey && !keyless) {
+  // The aptitude tests need only the sealing secret; the AI quiz needs Groq.
+  const test = ['assessment', 'check', 'grade'].includes(body.mode);
+  if (test ? !assessmentSecret(apiKey) : !apiKey) {
     return res.status(503).json({
-      error: 'AI not configured',
-      message: 'GROQ_API_KEY is missing on the server.'
+      error: 'not_configured',
+      message: test ? 'ASSESSMENT_SECRET (or SUPABASE_SERVICE_ROLE_KEY) is missing on the server.' : 'GROQ_API_KEY is missing on the server.'
     });
   }
   if (body.mode === 'assessment') return assessment(res, body, user, apiKey);
+  if (body.mode === 'check') return check(res, body, user, apiKey);
   if (body.mode === 'grade') return grade(res, body, user, apiKey);
   return quiz(res, body, apiKey);
 };
@@ -155,113 +155,71 @@ Random seed for variety: ${Math.random().toString(36).slice(2, 10)}`;
   });
 }
 
-/* ------------------------------------------------------- AI assessment */
+/* ------------------------------------------------------- aptitude tests */
 // The key that seals the answers. ASSESSMENT_SECRET when set; otherwise a
 // server-only secret that is always there, so the feature needs no new setup.
 function assessmentSecret(apiKey) {
   return process.env.ASSESSMENT_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || apiKey;
 }
 
-/**
- * Ask Groq for JSON, trying the live models in order until `accept` returns
- * a value. Returns { value, model } or { value: null, attempts }.
- */
-async function askJson(apiKey, models, { system, user, maxTokens, temperature, accept }) {
-  const attempts = [];
-  for (const model of models) {
-    for (const cfg of [{ rf: true, temp: temperature }, { rf: false, temp: Math.max(0.3, temperature - 0.25) }]) {
-      try {
-        const reqBody = {
-          model, temperature: cfg.temp, max_tokens: maxTokens,
-          messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
-        };
-        if (cfg.rf) reqBody.response_format = { type: 'json_object' };
-        if (/gpt-oss/.test(model)) reqBody.reasoning_effort = 'low';
-        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(reqBody)
-        });
-        if (!r.ok) {
-          const errText = (await r.text()).slice(0, 200);
-          attempts.push({ model, error: `HTTP ${r.status}: ${errText}` });
-          if (r.status === 400 && cfg.rf && /json/i.test(errText)) continue;
-          break;
-        }
-        const data = await r.json();
-        let text = String(data?.choices?.[0]?.message?.content || '').trim()
-          .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
-        const m = text.match(/\{[\s\S]*\}/);
-        if (m) text = m[0];
-        const value = accept(JSON.parse(text));
-        if (value) return { value, model };
-        attempts.push({ model, error: 'unusable output' });
-        break;
-      } catch (e) {
-        attempts.push({ model, error: e.message || 'unknown error' });
-        break;
-      }
-    }
-  }
-  return { value: null, attempts };
+/** Open a token the browser sent back, or answer with why it cannot be used. */
+function openToken(res, token, user, apiKey) {
+  const sealed = A.unseal(token, assessmentSecret(apiKey));
+  if (!sealed || sealed.v !== 2) { res.status(400).json({ error: 'bad_token', message: 'This test could not be verified. Please start a new one.' }); return null; }
+  if (sealed.uid !== user.id) { res.status(403).json({ error: 'not_yours', message: 'This test belongs to another account.' }); return null; }
+  if (Date.now() > sealed.exp) { res.status(410).json({ error: 'expired', message: 'This test has expired. Please start a new one.' }); return null; }
+  return sealed;
 }
 
-async function assessment(res, body, user, apiKey) {
+/** A new test: built from the question bank in a few milliseconds, answers sealed. */
+function assessment(res, body, user, apiKey) {
   const setup = A.normaliseSetup(body);
-  const parts = A.plan(setup);
-  const needsAi = parts.some(s => s.kind === 'ai') || A.TRACKS[setup.track].writing;
-  const models = needsAi ? await resolveGroqModels(apiKey) : [];
-  // Aptitude and reasoning come from the question bank, with computed
-  // answers. The AI sections are asked for all at once (a few spare questions
-  // each, since inconsistent ones are dropped): one long request would be
-  // slower and fail whole.
-  const [sections, writing] = await Promise.all([
-    Promise.all(parts.map(async s => {
-      if (s.kind === 'bank') return { key: s.key, name: s.name, questions: A.bankSection(s, setup) };
-      const ask = s.n + Math.max(1, Math.ceil(s.n / 3));
-      const got = await askJson(apiKey, models, {
-        system: A.SYSTEM_PROMPT, user: A.sectionPrompt(s.ai, setup, ask), maxTokens: 900 + ask * 500, temperature: 0.6,
-        accept: p => { const q = A.validQuestions(p, s.key); return q.length >= Math.min(s.n, 2) ? q.slice(0, s.n) : null; }
-      });
-      return { key: s.key, name: s.name, questions: got.value || [], attempts: got.attempts };
-    })),
-    A.TRACKS[setup.track].writing
-      ? askJson(apiKey, models, { system: A.SYSTEM_PROMPT, user: A.writingPrompt(setup), maxTokens: 1200, temperature: 0.8, accept: A.validWriting })
-      : Promise.resolve({ value: null }),
-  ]);
-  const usable = sections.filter(s => s.questions.length);
-  if (usable.length < Math.min(3, parts.length)) {
-    return res.status(502).json({
-      error: 'AI service failed',
-      message: 'The AI could not build your assessment right now. Please try again in a moment.',
-      attempts: sections.flatMap(s => s.attempts || [])
-    });
-  }
-  const test = A.packTest(setup, usable.map(({ key, name, questions }) => ({ key, name, questions })), writing.value, user.id, assessmentSecret(apiKey));
-  return res.status(200).json({ ...test, source: 'groq' });
+  const sections = A.plan(setup).map(s => ({ key: s.key, name: s.name, questions: A.buildSection(s) }));
+  return res.status(200).json({ ...A.packTest(setup, sections, user.id, assessmentSecret(apiKey)), source: 'bank' });
+}
+
+/** Practice mode: reveal one answer. Exams never reveal an answer before grading. */
+function check(res, body, user, apiKey) {
+  const sealed = openToken(res, body.token, user, apiKey);
+  if (!sealed) return;
+  if (!sealed.setup || sealed.setup.mode !== 'practice') return res.status(403).json({ error: 'exam', message: 'Answers are shown after an exam is submitted.' });
+  const r = A.checkAnswer(sealed, body.index, body.pick);
+  if (!r) return res.status(400).json({ error: 'bad_index', message: 'No such question.' });
+  return res.status(200).json(r);
+}
+
+const restHeaders = key => ({ apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' });
+
+/** Everyone else's scores on the same test, for the percentile. [] when unavailable. */
+async function othersScores(test, userId) {
+  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return [];
+  try {
+    const q = `category=eq.ai-assessment&details->>test=eq.${encodeURIComponent(test)}&select=accuracy,user_id&order=created_at.desc&limit=5000`;
+    const r = await fetch(`${url}/rest/v1/quiz_results?${q}`, { headers: restHeaders(key) });
+    if (!r.ok) return [];
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.filter(x => x && x.user_id !== userId).map(x => Number(x.accuracy)) : [];
+  } catch { return []; }
 }
 
 /**
  * Insert the graded result with the service key. 'saved', 'duplicate' (this
- * assessment was graded before), or 'unsaved' (not configured, or the table
- * refused it). Before supabase-ai-assessment-migration.sql there is no
- * details column: the row is saved without it.
+ * test was graded before), or 'unsaved' (not configured, or the table refused
+ * it). Before supabase-ai-assessment-migration.sql there is no details
+ * column: the row is saved without it.
  */
 async function saveResult(row) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return 'unsaved';
-  const post = body => fetch(`${url}/rest/v1/quiz_results`, {
-    method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify(body)
-  });
+  const post = body => fetch(`${url}/rest/v1/quiz_results`, { method: 'POST', headers: { ...restHeaders(key), Prefer: 'return=minimal' }, body: JSON.stringify(body) });
   try {
     let r = await post(row);
     if (r.ok) return 'saved';
     let text = await r.text();
     if (r.status === 409 || /23505|duplicate key/.test(text)) return 'duplicate';
     if (/details|PGRST204|42703/.test(text)) {
-      const { details, ...plain } = row;
+      const { details, ...plain } = row; // eslint-disable-line no-unused-vars
       r = await post(plain);
       if (r.ok) return 'saved';
       text = await r.text();
@@ -272,44 +230,27 @@ async function saveResult(row) {
 }
 
 async function grade(res, body, user, apiKey) {
-  const sealed = A.unseal(body.token, assessmentSecret(apiKey));
-  if (!sealed || sealed.v !== 1) return res.status(400).json({ error: 'bad_token', message: 'This assessment could not be verified. Please start a new one.' });
-  if (sealed.uid !== user.id) return res.status(403).json({ error: 'not_yours', message: 'This assessment belongs to another account.' });
-  if (Date.now() > sealed.exp) return res.status(410).json({ error: 'expired', message: 'This assessment has expired. Please start a new one.' });
-
+  const sealed = openToken(res, body.token, user, apiKey);
+  if (!sealed) return;
   const scored = A.scoreChoices(sealed, body.choices);
-  const answer = String(body.answer || '').replace(/\r\n/g, '\n').slice(0, 6000).trim();
-  const hasWriting = !!sealed.writing;
-  const got = apiKey
-    ? await askJson(apiKey, await resolveGroqModels(apiKey), {
-      system: A.GRADE_SYSTEM, user: A.gradePrompt(sealed, scored, answer), maxTokens: 1800, temperature: 0.3,
-      accept: p => A.validGrade(p, hasWriting, answer)
-    })
-    : { value: null };
-  // The scores stand without the AI: an unmarked written answer is left out,
-  // not invented, and the report is written from the scores instead.
-  const writing = got.value ? got.value.writing : null;
-  const report = got.value ? got.value.report : A.fallbackReport(scored);
-  const pct = A.overall(scored.pct, writing ? writing.score : 0, hasWriting && !!writing);
-  const band = A.band(pct);
-
-  // Saved here, by the server, before the answers are revealed: the admin
-  // console's results are scores the server worked out, and an assessment
-  // that was already graded is refused (its id is unique in the table).
-  const row = A.resultRow(sealed, user, { scored, writing, report, overall: pct, band }, body);
-  const saved = await saveResult(row);
-  if (saved === 'duplicate') {
-    return res.status(409).json({ error: 'already_graded', message: 'This assessment was already submitted. Your result is in your past assessments.' });
+  const band = A.band(scored.pct);
+  const practice = sealed.setup && sealed.setup.mode === 'practice';
+  // Exams are ranked against everyone else's attempts at the same test, then
+  // saved by the server before the answers are revealed; an exam already
+  // graded is refused (its id is unique in the table). Practice is not saved.
+  const rank = practice ? null : A.percentile(await othersScores(sealed.setup.test, user.id), scored.pct);
+  const report = A.writeReport(scored, rank);
+  let saved = 'unsaved';
+  if (!practice) {
+    saved = await saveResult(A.resultRow(sealed, user, { scored, report, band, rank }, body));
+    if (saved === 'duplicate') return res.status(409).json({ error: 'already_graded', message: 'This test was already submitted. Your result is in your past tests.' });
   }
   return res.status(200).json({
-    saved: saved === 'saved',
-    setup: sealed.setup,
-    sections: scored.sections,
-    right: scored.right, total: scored.total, mcqPct: scored.pct,
-    writing, overall: pct, band,
-    report, reportSource: got.value ? 'ai' : 'scores',
-    review: scored.review,
-    task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null,
+    saved: saved === 'saved', practice: !!practice,
+    setup: { ...sealed.setup, name: (A.TESTS[sealed.setup.test] || A.TESTS.mixed).name },
+    sections: scored.sections, topics: scored.topics,
+    right: scored.right, answered: scored.answered, total: scored.total, pct: scored.pct, overall: scored.pct, band, rank,
+    report, review: scored.review,
   });
 }
 

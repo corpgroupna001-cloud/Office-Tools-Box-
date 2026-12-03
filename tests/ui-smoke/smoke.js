@@ -191,18 +191,20 @@ function adminApi(req, res) {
     const base = { success: true, results: [], rows: [], items: [], employees: [], data: [], shifts: [] };
     const emps = ADMIN_PEOPLE.map(({ status, status_emp, ...e }) => ({ ...e, status: status_emp }));
     if (action === 'employees') return send(res, 200, { ...base, employees: emps });
-    // Admin → AI assessments: two graded tests, with the details the server saves.
+    // Admin → Aptitude tests: an older role-based assessment and a new aptitude test, with the details the server saved.
     if (action === 'ai_assessments') {
-      const sec = (pcts) => AI.SECTIONS.map((x, i) => ({ key: x.key, name: x.name, right: Math.round(pcts[i] * 4 / 100), total: 4, pct: pcts[i] }));
+      const OLD = [['aptitude', 'Quantitative aptitude'], ['reasoning', 'Logical reasoning'], ['verbal', 'Verbal and communication'], ['role', 'Role knowledge'], ['situational', 'Workplace judgement']];
+      const NEW = AI.plan({ test: 'mixed', mode: 'exam' }).map(x => [x.key, x.name]);
+      const sec = (keys, pcts) => keys.map(([key, name], i) => ({ key, name, right: Math.round(pcts[i] * 4 / 100), total: 4, pct: pcts[i] }));
       return send(res, 200, { results: [
         { id: 901, user_id: emps[0].id, employee_id: emps[0].employee_id || 'NSP-001', full_name: emps[0].full_name, email: emps[0].email, category: 'ai-assessment',
           score: 15, total: 20, accuracy: 76, time_sec: 1210, difficulty: 'mid', violations: 0, auto_submitted: false, ai_topic: 'Sales executive', created_at: '2026-12-02T10:30:00Z',
-          details: { jti: 'a', role: 'Sales executive', level: 'mid', length: 'standard', band: 'strong', overall: 76, mcq_pct: 75, sections: sec([100, 75, 75, 50, 75]),
+          details: { jti: 'a', role: 'Sales executive', level: 'mid', length: 'standard', band: 'strong', overall: 76, mcq_pct: 75, sections: sec(OLD, [100, 75, 75, 50, 75]),
                      writing: { score: 8, title: 'Reply to a delayed order' }, headline: 'A capable seller with sharp reasoning', strengths: ['Reasoning', 'Customer tone'], focus_areas: ['Role knowledge: pricing terms'] } },
         { id: 902, user_id: (emps[1] || emps[0]).id, employee_id: (emps[1] || emps[0]).employee_id || 'NSP-002', full_name: (emps[1] || emps[0]).full_name, email: (emps[1] || emps[0]).email, category: 'ai-assessment',
-          score: 7, total: 15, accuracy: 44, time_sec: 900, difficulty: 'entry', violations: 3, auto_submitted: true, ai_topic: 'Customer support', created_at: '2026-12-01T09:05:00Z',
-          details: { jti: 'b', role: 'Customer support', level: 'entry', length: 'quick', band: 'developing', overall: 44, mcq_pct: 47, sections: sec([33, 67, 67, 33, 33]),
-                     writing: { score: 4, title: 'Handle a refund complaint' }, headline: 'Good instincts; numbers need practice', strengths: ['Communication'], focus_areas: ['Aptitude', 'Policy knowledge'] } },
+          score: 7, total: 15, accuracy: 47, time_sec: 700, difficulty: 'mixed', violations: 3, auto_submitted: true, ai_topic: 'Mixed aptitude test', created_at: '2026-12-01T09:05:00Z',
+          details: { v: 2, jti: 'b', test: 'mixed', name: 'Mixed aptitude test', mode: 'exam', band: 'developing', overall: 47, mcq_pct: 47, percentile: 38, takers: 12, sections: sec(NEW, [25, 75, 50, 33]),
+                     headline: 'Developing: 7 of 15 correct', strengths: ['Verbal reasoning: 3 of 4'], focus_areas: ['Percentages: 0 of 2', 'Syllogisms: 0 of 1'] } },
       ] });
     }
     if (action === 'att_selfies') return send(res, 200, { selfies: [
@@ -268,29 +270,26 @@ const AI = require('../../lib/ai-assessment');
 async function aiQuiz(req, res) {
   const body = await readBody(req) || {};
   const secret = 'smoke-assessment-secret';
+  // The aptitude tests run on the real question bank and scoring (lib/ai-assessment.js).
+  // In the fixture every answer is option A, so the smoke test can answer them all.
   if (body.mode === 'assessment') {
     const setup = AI.normaliseSetup(body);
-    // Aptitude and reasoning come from the real question bank; the AI sections are fixed text.
-    // Either way, question i of a section has its answer at option i % 4, so the test can answer it.
-    const place = (q, k) => { const o = q.options.slice(); const [c] = o.splice(q.correct, 1); o.splice(k, 0, c); return { ...q, options: o, correct: k }; };
-    const sections = AI.plan(setup).map(s => ({ key: s.key, name: s.name, questions: s.kind === 'bank'
-      ? AI.bankSection(s, setup).map((q, i) => place(q, i % 4))
-      : Array.from({ length: s.n }, (_, i) => ({
-        section: s.key, q: `${s.name}: sample question ${i + 1} for a ${setup.role}?`, options: ['First option', 'Second option', 'Third option', 'Fourth option'],
-        correct: i % 4, ex: `${['First', 'Second', 'Third', 'Fourth'][i % 4]} option is right because the fixture says so.`, skill: 'fixture' })) }));
-    const writing = AI.TRACKS[setup.track].writing ? { title: 'Reply to a delayed order', scenario: 'A customer has waited ten days for an order promised in five.', ask: 'Write the email you would send them.', rubric: ['Apologises sincerely', 'Gives a concrete fix and date', 'Professional tone'] } : null;
-    return send(res, 200, { ...AI.packTest(setup, sections, writing, F.session().user.id, secret), source: 'fixture' });
+    const first = q => { const o = q.options.slice(); const [c] = o.splice(q.correct, 1); o.unshift(c);
+      const fig = q.fig ? { ...q.fig, opts: (() => { const f = q.fig.opts.slice(); const [x] = f.splice(q.correct, 1); f.unshift(x); return f; })() } : undefined;
+      return { ...q, options: q.fig ? q.options : o, correct: 0, ...(fig ? { fig } : {}) }; };
+    const sections = AI.plan(setup).map(s => ({ key: s.key, name: s.name, questions: AI.buildSection(s).map(first) }));
+    return send(res, 200, { ...AI.packTest(setup, sections, F.session().user.id, secret), source: 'fixture' });
   }
+  const sealed = AI.unseal(body.token, secret);
+  if (!sealed) return send(res, 400, { error: 'bad_token', message: 'This test could not be verified.' });
+  if (body.mode === 'check') return send(res, 200, AI.checkAnswer(sealed, body.index, body.pick));
   if (body.mode === 'grade') {
-    const sealed = AI.unseal(body.token, secret);
-    if (!sealed) return send(res, 400, { error: 'bad_token', message: 'This assessment could not be verified.' });
     const scored = AI.scoreChoices(sealed, body.choices);
-    const writing = sealed.writing ? { score: 7, feedback: 'Clear apology and a concrete next step.', strengths: ['Owns the delay'], improvements: ['Give an exact delivery date'] } : null;
-    const overall = AI.overall(scored.pct, writing ? writing.score : 0, !!writing);
-    return send(res, 200, { setup: sealed.setup, sections: scored.sections, right: scored.right, total: scored.total, mcqPct: scored.pct, writing, overall, band: AI.band(overall),
-      report: writing ? { headline: 'A capable all-rounder with room to grow', summary: 'Strong reasoning and communication; aptitude is the area to practise.', strengths: ['Reasoning'], focus: ['Aptitude'], plan: ['Ten aptitude questions a day'] } : AI.fallbackReport(scored),
-      reportSource: writing ? 'ai' : 'scores',
-      review: scored.review, task: sealed.writing ? { title: sealed.writing.title, rubric: sealed.writing.rubric } : null });
+    const practice = sealed.setup.mode === 'practice';
+    const rank = practice ? null : { percentile: 64, takers: 11 };
+    return send(res, 200, { saved: !practice, practice, setup: { ...sealed.setup, name: AI.TESTS[sealed.setup.test].name },
+      sections: scored.sections, topics: scored.topics, right: scored.right, answered: scored.answered, total: scored.total, pct: scored.pct, overall: scored.pct,
+      band: AI.band(scored.pct), rank, report: AI.writeReport(scored, rank), review: scored.review });
   }
   return send(res, 200, { questions: [] });
 }
@@ -305,7 +304,7 @@ function serveStatic(req, res, url) {
   // The typing test's AI passage (/api/groq calls Groq in production): a fixed one here.
   if (p === '/api/groq') return send(res, 200, { passage: 'Every small step forward builds the habit that carries a team through the busy season.', tip: 'Keep your wrists relaxed.',
     source: 'fixture', theme: 'teamwork', themeLabel: 'Teamwork', category: 'motivation', person: null, level: 'steady', wordCount: 16, duration: 60 });
-  // The AI skills assessment (/api/quiz calls Groq in production): a fixed test, built and
+  // The aptitude tests (/api/quiz, no AI): a fixed test, built and
   // scored by the real lib/ai-assessment.js so the page meets the true response shapes.
   if (p === '/api/quiz' && req.method === 'POST') return aiQuiz(req, res);
   // A WFH selfie punch (api/attendance-webhook.js records it in production).
@@ -956,47 +955,37 @@ async function interact(page, name, result) {
       return Math.abs(c.width / c.height - v.videoWidth / v.videoHeight) < 0.02 && /Login/.test(t) && /17\.44112, 78\.38915/.test(t) && /±30m/.test(t) && /Gachibowli, Hyderabad, 500032/.test(t);
     }, shape);
   });
-  if (name === 'aitest') await expect('an AI assessment can be generated, taken and graded', async () => {
-    await page.evaluate(() => { document.getElementById('ait-role').value = 'Sales executive'; document.querySelector('#ait-length [data-v="quick"]').click(); });
-    await page.click('#ait-start');
-    await page.waitForSelector('#v-test:not([hidden]) .ait-opt', { timeout: 8000 });
-    if (await page.evaluate(() => document.querySelectorAll('#ait-navgrid .ait-dot').length) !== 15) return false;
-    await page.keyboard.press('b'); await wait(500);
-    await page.screenshot({ path: path.join(OUT, 'aitest-question-desktop.png') });
-    await page.keyboard.press('a');
-    // The fixture's answer to question i of each three-question section is option i.
-    for (let i = 0; i < 15; i++) { await page.keyboard.press('abcd'[i % 3]); await page.keyboard.press('ArrowRight'); await wait(60); }
-    await page.waitForSelector('#ait-write:not([hidden])', { timeout: 3000 });
-    await page.type('#ait-answer', 'Dear customer, I am sorry your order is late. It ships today and arrives on Friday.');
-    await page.click('#ait-submit'); await wait(400);
+  if (name === 'aitest') await expect('the mixed aptitude test can be taken and is ranked against others', async () => {
+    await page.click('#apt-tests [data-v="mixed"]');
+    await page.click('#apt-begin');
+    await page.waitForSelector('#v-test:not([hidden]) .apt-opt', { timeout: 8000 });
+    if (await page.evaluate(() => document.querySelectorAll('#apt-navgrid .apt-dot').length) !== 15) return false;
+    // Numerical, verbal, logical, then non-verbal: every answer is A in the fixture.
+    for (let i = 0; i < 15; i++) {
+      if (i === 4) await page.screenshot({ path: path.join(OUT, 'aitest-verbal-desktop.png') });
+      if (i === 12) await page.screenshot({ path: path.join(OUT, 'aitest-question-desktop.png') });
+      await page.keyboard.press('a'); await wait(40); await page.keyboard.press('ArrowRight'); await wait(60);
+    }
+    await wait(400);
     await page.evaluate(() => { const b = [...document.querySelectorAll('#ws-dialog-overlay button')].find(x => /Submit/.test(x.textContent)); if (b) b.click(); });
-    await page.waitForSelector('#v-report:not([hidden]) .ait-score', { timeout: 8000 });
-    await wait(1500);
+    await page.waitForSelector('#v-report:not([hidden]) .apt-score', { timeout: 8000 });
+    await wait(1300);
     await page.screenshot({ path: path.join(OUT, 'aitest-report-desktop.png'), fullPage: true });
     const t = await page.evaluate(() => document.getElementById('v-report').innerText);
-    return /15\/15/.test(t) && /Answer review/.test(t) && /7\/10/.test(t);
+    return /15\/15/.test(t) && /Top 36%/.test(t) && /Answer review/.test(t) && /By topic/.test(t);
   });
-  if (name === 'aitest') await expect('the aptitude track runs on chosen topics, with a data table and a topic report', async () => {
-    await page.click('#ait-new'); await wait(400);
-    await page.click('#ait-track [data-v="aptitude"]');
-    if (!(await page.evaluate(() => !document.getElementById('ait-topics-f').hidden && document.getElementById('ait-role-f').hidden))) return false;
-    await page.click('#ait-topics-all'); await wait(100);                      // clear all
-    await page.click('#ait-topics [data-topic="data"]'); await page.click('#ait-topics [data-topic="percent"]');
-    await page.click('#ait-length [data-v="quick"]');
-    await page.screenshot({ path: path.join(OUT, 'aitest-tracks-desktop.png'), fullPage: true });
-    await page.click('#ait-start');
-    await page.waitForSelector('#v-test:not([hidden]) .ait-opt', { timeout: 8000 });
-    // Percentages first (8 questions), then data interpretation (7), each with its table.
-    for (let i = 0; i < 8; i++) { await page.keyboard.press('abcd'[i % 4]); await page.keyboard.press('ArrowRight'); await wait(40); }
-    if (!(await page.$('#ait-q-data .ait-data'))) return false;
-    await page.screenshot({ path: path.join(OUT, 'aitest-data-desktop.png') });
-    for (let i = 0; i < 7; i++) { await page.keyboard.press('abcd'[i % 4]); await page.keyboard.press('ArrowRight'); await wait(40); }
-    await wait(300);
-    await page.evaluate(() => { const b = [...document.querySelectorAll('#ws-dialog-overlay button')].find(x => /Submit/.test(x.textContent)); if (b) b.click(); });
-    await page.waitForSelector('#v-report:not([hidden]) .ait-score', { timeout: 8000 });
-    await wait(1200);
-    const t = await page.evaluate(() => document.getElementById('v-report').innerText);
-    return /15\/15/.test(t) && /Topic breakdown/.test(t) && /Percentages/.test(t) && /Data interpretation/.test(t) && /Summary/.test(t);
+  if (name === 'aitest') await expect('practice mode checks each answer as you go and shows the working', async () => {
+    await page.click('#apt-other'); await wait(400);
+    await page.click('#apt-tests [data-v="abstract"]');
+    await page.click('#apt-mode [data-v="practice"]');
+    await page.click('#apt-begin');
+    await page.waitForSelector('#v-test:not([hidden]) .apt-opts.figs .apt-opt', { timeout: 8000 });
+    if (!(await page.$('#apt-q-extra .apt-seq svg.fig'))) return false;
+    if (await page.evaluate(() => !document.getElementById('apt-timer').hidden)) return false;   // practice is untimed
+    await page.keyboard.press('a'); await wait(100);
+    await page.click('#apt-check'); await wait(500);
+    await page.screenshot({ path: path.join(OUT, 'aitest-practice-desktop.png') });
+    return page.evaluate(() => { const f = document.getElementById('apt-feedback'); return !f.hidden && /Correct\./.test(f.textContent) && !!document.querySelector('.apt-opt.is-right'); });
   });
   if (name === 'signin') await expect('the sign-up form scrolls to its button on a short screen', async () => {
     await page.setViewport({ width: 1280, height: 620 });

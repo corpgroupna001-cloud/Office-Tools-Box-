@@ -5,469 +5,387 @@
     <script src="/authguard.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI skills assessment · WorkSuite</title>
+    <title>Aptitude tests · WorkSuite</title>
     <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/icon-192.png">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/design-system.css">
     <link rel="stylesheet" href="/responsive.css">
     <link rel="stylesheet" href="/ui/app.css">
     <link rel="stylesheet" href="/ui/corporate.css">
     <link rel="stylesheet" href="/ui/b24.css">
-    <link rel="stylesheet" href="/ui/canvas.css"><!-- the Canvas visual layer: always the last stylesheet -->
+    <link rel="stylesheet" href="/ui/canvas.css"><!-- the visual layer: always the last stylesheet -->
     <script src="/dialogs.js"></script>
     <script defer src="/commandpalette.js"></script>
     <style>
-        /* The skills assessment. Built on the Halo tokens (ui/canvas.css). */
-        .ait { max-width: 1180px; margin: 0 auto; padding: 8px 0 32px; color: var(--g-text); }
-        .ait [hidden] { display: none !important; }
-        .ait-card { background: var(--g-fill); border: 1px solid var(--g-rim); border-radius: 16px; box-shadow: var(--g-shadow); }
-        .ait-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--g-accent-ink); }
-        .ait-eyebrow .ic { width: 16px; height: 16px; }
-        .ait-pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 650; background: var(--g-fill-3); color: var(--g-text-2); white-space: nowrap; }
-        .ait-pill.accent { background: var(--g-accent-soft); color: var(--g-accent-ink); }
-        .ait-pill.spark { background: var(--g-spark-soft); color: var(--ws-accent-text); }
-        .ait-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
-            border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-        .ait-btn:hover:not(:disabled) { background: var(--g-fill-2); }
-        .ait-btn:disabled { opacity: .5; cursor: not-allowed; }
-        .ait-btn.primary { background: var(--g-accent); border-color: transparent; color: var(--ws-on-accent); box-shadow: var(--g-accent-glow); }
-        .ait-btn.primary:hover:not(:disabled) { background: var(--g-accent-2); }
-        .ait-btn.lg { min-height: 52px; padding: 0 26px; font-size: 15px; border-radius: 12px; }
-        .ait-btn.ghost { border-color: transparent; background: transparent; }
-        .ait-btn .ic { width: 17px; height: 17px; }
-        .ait-label { display: block; font-size: 13px; font-weight: 700; color: var(--g-text); margin: 0 0 8px; }
-        .ait-hint { font-size: 12.5px; color: var(--g-muted); margin: 6px 0 0; line-height: 1.5; }
-        .ait-input { width: 100%; height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; }
-        .ait-input:focus { outline: none; border-color: var(--g-accent); box-shadow: var(--g-ring); }
+        /* Aptitude tests. Built on the workspace tokens (ui/canvas.css). */
+        .apt { max-width: 1180px; margin: 0 auto; padding: 4px 0 32px; color: var(--g-text); }
+        .apt [hidden] { display: none !important; }
+        .apt-card { background: var(--g-fill); border: 1px solid var(--g-rim); border-radius: 12px; box-shadow: var(--g-shadow); }
+        .apt-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--g-accent-ink); }
+        .apt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 0 0 20px; }
+        .apt-head h1 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; letter-spacing: -0.022em; margin: 6px 0 6px; }
+        .apt-head p { margin: 0; color: var(--g-muted); font-size: 14.5px; max-width: 70ch; line-height: 1.55; }
+        .apt-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--g-fill-3); color: var(--g-text-2); white-space: nowrap; }
+        .apt-pill.acc { background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .apt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+            border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); box-shadow: 0 1px 2px rgba(16,24,40,.04); transition: background 150ms ease, border-color 150ms ease; }
+        .apt-btn:hover:not(:disabled) { background: var(--g-fill-2); }
+        .apt-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .apt-btn.primary { background: var(--acc); border-color: transparent; color: #fff; }
+        .apt-btn.primary:hover:not(:disabled) { background: var(--g-accent-2); }
+        .apt-btn.lg { min-height: 46px; padding: 0 22px; font-size: 15px; }
+        .apt-btn.ghost { border-color: transparent; background: transparent; box-shadow: none; }
+        .apt-btn .ic { width: 16px; height: 16px; }
 
-        /* ---- setup ---- */
-        .ait-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
-        .ait-intro { padding: 34px 34px 30px; position: relative; overflow: hidden; }
-        .ait-intro::after { content: ''; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; pointer-events: none;
-            background: radial-gradient(circle, color-mix(in srgb, var(--g-accent) 22%, transparent), transparent 70%); }
-        .ait-intro h1 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.08; font-weight: 800; letter-spacing: -0.04em; margin: 14px 0 12px; color: var(--g-text); }
-        .ait-intro p.lead { font-size: 15.5px; line-height: 1.65; color: var(--g-text-2); margin: 0 0 24px; max-width: 56ch; }
-        .ait-field { margin-bottom: 20px; }
-        .ait-label .opt { font-weight: 500; color: var(--g-muted); }
-        .ait-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-        .ait-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 650; color: var(--g-accent-ink); cursor: pointer; }
-        .ait-link:hover { text-decoration: underline; }
-        /* Tracks: five cards, one per way of taking the test. */
-        .ait-tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-        .ait-trk { position: relative; display: grid; grid-template-columns: 36px 1fr; gap: 4px 12px; align-items: start; text-align: left; padding: 13px 14px; border-radius: 14px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; cursor: pointer; transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease; }
-        .ait-trk:hover { border-color: color-mix(in srgb, var(--g-accent) 45%, var(--g-line-2)); }
-        .ait-trk[aria-checked="true"] { border-color: var(--g-accent); box-shadow: inset 0 0 0 1px var(--g-accent), 0 8px 20px -12px color-mix(in srgb, var(--g-accent) 60%, transparent); background: color-mix(in srgb, var(--g-accent-soft) 55%, var(--g-fill)); }
-        .ait-trk .ico { grid-row: span 3; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--g-accent-soft); color: var(--g-accent-ink); }
-        .ait-trk[aria-checked="true"] .ico { background: var(--g-accent-grad); color: var(--ws-on-accent); }
-        .ait-trk .ico .ic { width: 18px; height: 18px; }
-        .ait-trk b { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
-        .ait-trk span.d { font-size: 12px; color: var(--g-muted); line-height: 1.45; }
-        .ait-trk .tag { grid-column: 2; justify-self: start; margin-top: 6px; height: 20px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; background: var(--g-fill-3); color: var(--g-muted); }
-        .ait-trk .tag.v { background: rgba(16, 185, 129, 0.12); color: #047857; }
-        :root[data-theme="dark"] .ait-trk .tag.v { color: #6ee7b7; }
-        .ait-topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-        .ait-topic { display: grid; grid-template-columns: 20px 1fr; gap: 2px 10px; align-items: start; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; cursor: pointer; transition: border-color 140ms ease, background 140ms ease; }
-        .ait-topic:hover { border-color: color-mix(in srgb, var(--g-accent) 45%, var(--g-line-2)); }
-        .ait-topic .box { grid-row: span 2; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; border: 1.5px solid var(--g-line-2); background: var(--g-fill) center / 12px no-repeat; transition: background-color 140ms ease, border-color 140ms ease; }
-        .ait-topic[aria-pressed="true"] { border-color: color-mix(in srgb, var(--g-accent) 55%, transparent); background: color-mix(in srgb, var(--g-accent-soft) 50%, var(--g-fill)); }
-        .ait-topic[aria-pressed="true"] .box { border-color: var(--g-accent); background-color: var(--g-accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
-        .ait-topic b { font-size: 13px; font-weight: 650; }
-        .ait-topic span.d { font-size: 11.5px; color: var(--g-muted); line-height: 1.4; }
-        /* A data table inside a question (data interpretation). */
-        .ait-data { width: 100%; max-width: 560px; border-collapse: separate; border-spacing: 0; margin: -6px 0 22px; font-size: 14px; border: 1px solid var(--g-line-2); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
-        .ait-data-cap { margin: -8px 0 6px; font-size: 12px; font-weight: 650; color: var(--g-muted); }
-        .ait-data th, .ait-data td { padding: 8px 12px; border-bottom: 1px solid var(--g-line); text-align: right; }
-        .ait-data th:first-child, .ait-data td:first-child { text-align: left; }
-        .ait-data th { background: var(--g-fill-2); font-size: 12px; font-weight: 700; color: var(--g-text-2); }
-        .ait-data th[scope="row"] { background: none; text-transform: none; letter-spacing: 0; font-size: inherit; font-weight: 600; color: var(--g-text); }
-        .ait-data tr:last-child td { border-bottom: 0; }
-        .ait-rq .ait-data { margin: 0 0 10px; font-size: 13px; }
-        .ait-rq .ait-data-cap { margin: 0 0 6px; }
-        .ait-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .ait-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 140ms ease; }
-        .ait-chip:hover { border-color: var(--g-accent); color: var(--g-accent-ink); }
-        .ait-chip[aria-pressed="true"] { background: var(--g-accent-soft); border-color: color-mix(in srgb, var(--g-accent) 45%, transparent); color: var(--g-accent-ink); }
-        .ait-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 12px; background: var(--g-fill-3); border: 1px solid var(--g-line); position: relative; }
-        .ait-seg button { position: relative; z-index: 1; height: 40px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--g-muted); cursor: pointer; }
-        .ait-seg button[aria-checked="true"] { color: var(--g-text); }
-        .ait-seg .thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; border-radius: 9px; background: var(--g-fill); box-shadow: var(--g-shadow); transition: transform 260ms cubic-bezier(.2,.8,.2,1); }
-        .ws-fx .ait-seg .thumb { transition: none; }
-        .ait-lengths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        .ait-len { text-align: left; padding: 14px 14px 12px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); cursor: pointer; font: inherit; color: var(--g-text); transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease; }
-        .ait-len:hover { border-color: color-mix(in srgb, var(--g-accent) 50%, var(--g-line-2)); }
-        .ait-len[aria-checked="true"] { border-color: var(--g-accent); box-shadow: inset 0 0 0 1px var(--g-accent); background: color-mix(in srgb, var(--g-accent-soft) 60%, var(--g-fill)); }
-        .ait-len b { display: block; font-size: 14.5px; font-weight: 750; }
-        .ait-len span { display: block; font-size: 12.5px; color: var(--g-muted); margin-top: 3px; }
-        .ait-start { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
-        .ait-start small { color: var(--g-muted); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
-        .ait-start small .ic { width: 14px; height: 14px; }
-        .ait-inside { padding: 26px 26px 22px; display: flex; flex-direction: column; }
-        .ait-inside h2 { font-size: 15px; font-weight: 750; margin: 0 0 4px; }
-        .ait-inside > p { color: var(--g-muted); font-size: 13px; margin: 0 0 16px; }
-        .ait-sec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-        .ait-sec-list li { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
-        .ait-sec-list .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--g-accent-soft); color: var(--g-accent-ink); }
-        .ait-sec-list li:last-child .ico { background: var(--g-spark-soft); color: var(--ws-accent-text); }
-        .ait-sec-list b { display: block; font-size: 13.5px; font-weight: 700; }
-        .ait-sec-list span.d { display: block; font-size: 12px; color: var(--g-muted); margin-top: 1px; }
-        .ait-sec-list .n { font-size: 12px; font-weight: 700; color: var(--g-muted); font-variant-numeric: tabular-nums; }
-        .ait-note { margin-top: auto; padding-top: 16px; font-size: 12.5px; color: var(--g-muted); line-height: 1.55; display: flex; gap: 8px; }
-        .ait-note .ic { width: 15px; height: 15px; flex: 0 0 15px; margin-top: 2px; color: var(--g-accent); }
-        .ait-history { margin-top: 20px; padding: 22px 24px; }
-        .ait-history h2 { font-size: 15px; font-weight: 750; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
-        .ait-hist-row { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--g-line); font-size: 13.5px; }
-        .ait-hist-row:first-of-type { border-top: 0; }
-        .ait-hist-row .when { color: var(--g-muted); font-size: 12.5px; }
-        .ait-hist-row .sc { font-weight: 800; font-variant-numeric: tabular-nums; }
-        .ait-empty { color: var(--g-muted); font-size: 13.5px; padding: 6px 0; }
-
-        /* ---- generating / grading ---- */
-        .ait-wait { max-width: 560px; margin: 6vh auto 0; padding: 34px; text-align: center; }
-        .ait-orb { width: 74px; height: 74px; margin: 0 auto 18px; border-radius: 22px; display: grid; place-items: center; color: #fff;
-            background: var(--g-accent-grad); box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--g-accent) 70%, transparent); }
-        .ait-orb .ic { width: 32px; height: 32px; }
-        .ait-wait h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 6px; }
-        .ait-wait p { color: var(--g-muted); margin: 0 0 22px; font-size: 14px; }
-        .ait-steps { list-style: none; padding: 0; margin: 0; text-align: left; display: grid; gap: 8px; }
-        .ait-steps li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); font-size: 13.5px; font-weight: 600; color: var(--g-muted); }
-        .ait-steps li .st { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--g-line-2); flex: 0 0 20px; position: relative; }
-        .ait-steps li.run { color: var(--g-text); }
-        .ait-steps li.run .st { border-color: var(--g-accent); border-right-color: transparent; animation: ait-spin .8s linear infinite; }
-        .ait-steps li.ok { color: var(--g-text); }
-        .ait-steps li.ok .st { border-color: var(--g-accent); background: var(--g-accent); }
-        .ait-steps li.ok .st::after { content: ''; position: absolute; left: 5px; top: 2px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-        @keyframes ait-spin { to { transform: rotate(360deg); } }
-        .ait-error { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13.5px; text-align: left; border: 1px solid #fecaca; }
-        :root[data-theme="dark"] .ait-error { background: rgba(239, 68, 68, .1); color: #fca5a5; border-color: rgba(239, 68, 68, .3); }
+        /* ---- choose a test ---- */
+        .apt-pick { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+        .apt-tests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .apt-test { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 4px 14px; text-align: left; padding: 16px; border-radius: 12px; border: 1px solid var(--g-rim); background: var(--g-fill); color: var(--g-text); font: inherit; cursor: pointer; box-shadow: var(--g-shadow); transition: border-color 150ms ease, box-shadow 150ms ease; }
+        .apt-test:hover { border-color: var(--g-line-2); box-shadow: var(--g-shadow-md); }
+        .apt-test[aria-checked="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc), var(--g-shadow-md); }
+        .apt-test .ico { grid-row: span 3; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .apt-test[aria-checked="true"] .ico { background: var(--acc); color: #fff; }
+        .apt-test .ico .ic { width: 19px; height: 19px; }
+        .apt-test b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+        .apt-test .d { font-size: 13px; color: var(--g-muted); line-height: 1.45; }
+        .apt-test .meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .apt-test .tag { position: absolute; top: 14px; right: 14px; }
+        .apt-about { padding: 22px; position: sticky; top: calc(var(--b24-top-h) + 20px); }
+        .apt-about h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 4px; }
+        .apt-about > p { margin: 0 0 16px; color: var(--g-muted); font-size: 13.5px; line-height: 1.5; }
+        .apt-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+        .apt-facts div { padding: 10px 12px; border-radius: 9px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .apt-facts span { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--g-muted); }
+        .apt-facts b { display: block; font-size: 18px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .apt-secs { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
+        .apt-secs li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 8px 0; border-bottom: 1px solid var(--g-line); }
+        .apt-secs li:last-child { border-bottom: 0; }
+        .apt-secs li span { color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .apt-label { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--g-muted); margin: 0 0 8px; }
+        .apt-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 9px; background: var(--g-fill-3); border: 1px solid var(--g-rim); margin-bottom: 8px; }
+        .apt-seg button { height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--g-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+        .apt-seg button[aria-checked="true"] { background: var(--g-fill); color: var(--g-text); box-shadow: var(--g-shadow), 0 0 0 1px var(--g-rim); }
+        .apt-hint { font-size: 12.5px; color: var(--g-muted); margin: 0 0 16px; line-height: 1.5; }
+        .apt-rules { margin: 0 0 18px; padding: 12px 14px; border-radius: 9px; background: var(--g-fill-2); border: 1px solid var(--g-line); font-size: 13px; line-height: 1.55; color: var(--g-text-2); }
+        .apt-rules ul { margin: 0; padding-left: 18px; }
+        .apt-rules li { margin: 3px 0; }
+        .apt-about .apt-btn.lg { width: 100%; }
+        .apt-history { margin-top: 20px; }
+        .apt-history h2 { font-size: 15px; font-weight: 650; margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--g-rim); }
+        .apt-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .apt-table th { text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--g-muted); background: var(--g-fill-2); padding: 9px 20px; border-bottom: 1px solid var(--g-rim); }
+        .apt-table td { padding: 11px 20px; border-bottom: 1px solid var(--g-line); font-variant-numeric: tabular-nums; }
+        .apt-table tr:last-child td { border-bottom: 0; }
+        .apt-empty { color: var(--g-muted); font-size: 13.5px; padding: 18px 20px; margin: 0; }
+        .apt-band { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .apt-band.expert, .apt-band.strong { background: #dcfce7; color: #166534; }
+        .apt-band.proficient { background: var(--g-accent-soft); color: var(--g-accent-ink); }
+        .apt-band.developing { background: #fef3c7; color: #92400e; }
+        .apt-band.foundation { background: #fee2e2; color: #991b1b; }
+        :root[data-theme="dark"] .apt-band.expert, :root[data-theme="dark"] .apt-band.strong { background: rgba(34,197,94,.14); color: #86efac; }
+        :root[data-theme="dark"] .apt-band.developing { background: rgba(245,158,11,.14); color: #fcd34d; }
+        :root[data-theme="dark"] .apt-band.foundation { background: rgba(239,68,68,.14); color: #fca5a5; }
 
         /* ---- the test ---- */
-        .ait-bar { position: sticky; top: calc(var(--b24-top-h) + 8px); z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 16px; }
-        .ait-bar .role { font-weight: 750; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .ait-bar .grow { flex: 1; min-width: 0; }
-        .ait-progress { height: 6px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; margin-top: 6px; }
-        .ait-progress i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--g-accent-grad); transform-origin: 0 50%; transform: scaleX(0); transition: transform 300ms cubic-bezier(.2,.8,.2,1); }
-        .ait-timer { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--g-fill-3); font-weight: 800; font-variant-numeric: tabular-nums; font-size: 15px; }
-        .ait-timer .ic { width: 16px; height: 16px; color: var(--g-muted); }
-        .ait-timer.low { background: var(--g-spark-soft); color: var(--ws-accent-text); }
-        .ait-timer.low .ic { color: currentColor; }
-        .ait-test { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
-        .ait-q { padding: 28px 30px 24px; min-height: 420px; display: flex; flex-direction: column; }
-        .ait-q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-        .ait-q-head .num { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--g-muted); font-variant-numeric: tabular-nums; }
-        .ait-q-text { font-size: 19px; line-height: 1.5; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 22px; color: var(--g-text); }
-        .ait-opts { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
-        .ait-opt { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 13px 16px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; line-height: 1.45; cursor: pointer; transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease; }
-        .ait-opt:hover { border-color: color-mix(in srgb, var(--g-accent) 55%, var(--g-line-2)); background: var(--g-fill-2); }
-        .ait-opt .k { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--g-fill-3); color: var(--g-text-2); transition: background 140ms ease, color 140ms ease; }
-        .ait-opt[aria-checked="true"] { border-color: var(--g-accent); background: color-mix(in srgb, var(--g-accent-soft) 70%, var(--g-fill)); box-shadow: inset 0 0 0 1px var(--g-accent); }
-        .ait-opt[aria-checked="true"] .k { background: var(--g-accent); color: var(--ws-on-accent); }
-        .ait-q-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 24px; flex-wrap: wrap; }
-        .ait-q-foot .sp { flex: 1; }
-        .ait-flag[aria-pressed="true"] { color: var(--ws-accent-text); border-color: color-mix(in srgb, var(--g-spark) 50%, transparent); background: var(--g-spark-soft); }
-        .ait-kbd { font-size: 12px; color: var(--g-muted); }
-        .ait-kbd kbd { font: inherit; font-weight: 700; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--g-line-2); background: var(--g-fill-2); }
-        .ait-nav { padding: 18px; position: sticky; top: calc(var(--b24-top-h) + 84px); }
-        .ait-nav h3 { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g-muted); margin: 14px 0 8px; }
-        .ait-nav h3:first-child { margin-top: 0; }
-        .ait-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-        .ait-dot { height: 34px; border-radius: 8px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; position: relative; font-variant-numeric: tabular-nums; }
-        .ait-dot.done { background: var(--g-accent-soft); border-color: transparent; color: var(--g-accent-ink); }
-        .ait-dot.cur { box-shadow: 0 0 0 2px var(--g-accent); border-color: transparent; }
-        .ait-dot.flag::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--g-spark); }
-        .ait-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 11.5px; color: var(--g-muted); }
-        .ait-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-        .ait-nav .ait-btn { width: 100%; margin-top: 16px; }
-        .ait-write { padding: 28px 30px; }
-        .ait-scenario { padding: 16px 18px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); margin: 14px 0 18px; font-size: 14.5px; line-height: 1.65; color: var(--g-text-2); }
-        .ait-scenario b { color: var(--g-text); }
-        .ait-textarea { width: 100%; min-height: 260px; padding: 16px; border-radius: 12px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; line-height: 1.65; resize: vertical; }
-        .ait-textarea:focus { outline: none; border-color: var(--g-accent); box-shadow: var(--g-ring); }
-        .ait-wc { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--g-muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
-        .ait-wc .good { color: #047857; font-weight: 700; }
-        :root[data-theme="dark"] .ait-wc .good { color: #6ee7b7; }
+        .apt-bar { position: sticky; top: calc(var(--b24-top-h) + 8px); z-index: 5; display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 16px; }
+        .apt-bar .ttl { font-weight: 650; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .apt-bar .grow { flex: 1; min-width: 0; }
+        .apt-progress { height: 5px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; margin-top: 7px; }
+        .apt-progress i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--acc); transform-origin: 0 50%; transform: scaleX(0); transition: transform 300ms ease; }
+        .apt-timer { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; background: var(--g-fill-3); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
+        .apt-timer .ic { width: 15px; height: 15px; color: var(--g-muted); }
+        .apt-timer.low { background: #fee2e2; color: #991b1b; }
+        :root[data-theme="dark"] .apt-timer.low { background: rgba(239,68,68,.15); color: #fca5a5; }
+        .apt-run { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
+        .apt-q { padding: 26px 28px 22px; min-height: 440px; display: flex; flex-direction: column; }
+        .apt-q-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .apt-q-head .num { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .apt-q-text { font-size: 17px; line-height: 1.55; font-weight: 600; margin: 0 0 18px; color: var(--g-text); white-space: pre-line; }
+        .apt-q-text .passage { display: block; margin: 12px 0; padding: 14px 16px; border-radius: 10px; background: var(--g-fill-2); border: 1px solid var(--g-line); font-weight: 400; font-size: 15px; color: var(--g-text-2); white-space: normal; }
+        .apt-q-text .stmt { display: block; padding: 12px 14px; border-left: 3px solid var(--acc); background: var(--g-accent-soft); border-radius: 0 8px 8px 0; color: var(--g-text); }
+        .apt-opts { display: grid; gap: 9px; margin: 0; padding: 0; border: 0; }
+        .apt-opt { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text); font: inherit; font-size: 15px; line-height: 1.45; cursor: pointer; transition: border-color 120ms ease, background 120ms ease; }
+        .apt-opt:hover:not(:disabled) { border-color: color-mix(in srgb, var(--acc) 55%, var(--g-line-2)); background: var(--g-fill-2); }
+        .apt-opt .k { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--g-fill-3); color: var(--g-text-2); }
+        .apt-opt[aria-checked="true"] { border-color: var(--acc); background: var(--g-accent-soft); box-shadow: inset 0 0 0 1px var(--acc); }
+        .apt-opt[aria-checked="true"] .k { background: var(--acc); color: #fff; }
+        .apt-opt.is-right { border-color: #10b981; background: color-mix(in srgb, #10b981 10%, var(--g-fill)); box-shadow: inset 0 0 0 1px #10b981; }
+        .apt-opt.is-wrong { border-color: #ef4444; background: color-mix(in srgb, #ef4444 8%, var(--g-fill)); box-shadow: inset 0 0 0 1px #ef4444; }
+        .apt-opt:disabled { cursor: default; }
+        /* Figures (non-verbal reasoning). */
+        .fig { width: 100%; height: auto; color: var(--g-text); display: block; }
+        .apt-seq { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: -4px 0 18px; max-width: 520px; }
+        .apt-seq .cell { aspect-ratio: 1; border-radius: 10px; border: 1px solid var(--g-line-2); background: var(--g-fill); padding: 8px; display: grid; place-items: center; }
+        .apt-seq .cell.q { border-style: dashed; color: var(--g-muted); font-size: 28px; font-weight: 700; }
+        .apt-opts.figs { grid-template-columns: repeat(4, minmax(0, 120px)); }
+        .apt-opts.figs .apt-opt { grid-template-columns: 1fr; justify-items: center; gap: 6px; padding: 10px; }
+        .apt-opts.figs .apt-opt .k { width: 26px; height: 22px; font-size: 12px; }
+        .apt-opts.figs .apt-opt .fig { max-width: 84px; }
+        .apt-data-cap { margin: -6px 0 6px; font-size: 12px; font-weight: 600; color: var(--g-muted); }
+        .apt-data { width: 100%; max-width: 540px; border-collapse: separate; border-spacing: 0; margin: 0 0 18px; font-size: 14px; border: 1px solid var(--g-line-2); border-radius: 10px; overflow: hidden; font-variant-numeric: tabular-nums; }
+        .apt-data th, .apt-data td { padding: 8px 12px; border-bottom: 1px solid var(--g-line); text-align: right; }
+        .apt-data th:first-child, .apt-data td:first-child { text-align: left; }
+        .apt-data thead th { background: var(--g-fill-2); font-size: 12px; font-weight: 600; color: var(--g-text-2); }
+        .apt-data th[scope="row"] { font-weight: 600; color: var(--g-text); background: none; text-transform: none; letter-spacing: 0; }
+        .apt-data tr:last-child td, .apt-data tr:last-child th { border-bottom: 0; }
+        .apt-feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.55; border: 1px solid var(--g-line); background: var(--g-fill-2); color: var(--g-text-2); }
+        .apt-feedback b { color: var(--g-text); }
+        .apt-feedback.ok { border-color: color-mix(in srgb, #10b981 45%, transparent); }
+        .apt-feedback.no { border-color: color-mix(in srgb, #ef4444 40%, transparent); }
+        .apt-q-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 22px; flex-wrap: wrap; }
+        .apt-q-foot .sp { flex: 1; }
+        .apt-flag[aria-pressed="true"] { color: #b45309; border-color: #f59e0b; background: #fffbeb; }
+        :root[data-theme="dark"] .apt-flag[aria-pressed="true"] { color: #fcd34d; background: rgba(245,158,11,.12); }
+        .apt-kbd { font-size: 12px; color: var(--g-muted); }
+        .apt-kbd kbd { font: inherit; font-weight: 600; padding: 0 5px; border-radius: 4px; border: 1px solid var(--g-line-2); background: var(--g-fill-2); }
+        .apt-nav { padding: 16px; position: sticky; top: calc(var(--b24-top-h) + 80px); }
+        .apt-nav h3 { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--g-muted); margin: 14px 0 8px; }
+        .apt-nav h3:first-child { margin-top: 0; }
+        .apt-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+        .apt-dot { height: 32px; border-radius: 7px; border: 1px solid var(--g-line-2); background: var(--g-fill); color: var(--g-text-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; position: relative; font-variant-numeric: tabular-nums; }
+        .apt-dot.done { background: var(--g-accent-soft); border-color: transparent; color: var(--g-accent-ink); }
+        .apt-dot.ok { background: #dcfce7; color: #166534; border-color: transparent; }
+        .apt-dot.no { background: #fee2e2; color: #991b1b; border-color: transparent; }
+        .apt-dot.cur { box-shadow: 0 0 0 2px var(--acc); border-color: transparent; }
+        .apt-dot.flag::after { content: ''; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+        .apt-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-size: 11.5px; color: var(--g-muted); }
+        .apt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+        .apt-nav .apt-btn { width: 100%; margin-top: 14px; }
 
-        /* ---- report ---- */
-        .ait-score { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: center; padding: 30px 32px; }
-        .ait-ring { position: relative; width: 200px; height: 200px; }
-        .ait-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-        .ait-ring .track { stroke: var(--g-fill-3); }
-        .ait-ring .val { stroke: url(#ait-grad); stroke-linecap: round; }
-        .ait-ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-        .ait-ring .mid b { display: block; font-size: 46px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-        .ait-ring .mid span { display: block; font-size: 12px; color: var(--g-muted); font-weight: 650; margin-top: 4px; }
-        .ait-band { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 750; }
-        .ait-band.expert, .ait-band.strong { background: #dcfce7; color: #166534; }
-        .ait-band.proficient { background: var(--g-accent-soft); color: var(--g-accent-ink); }
-        .ait-band.developing { background: #fef3c7; color: #92400e; }
-        .ait-band.foundation { background: #fee2e2; color: #991b1b; }
-        :root[data-theme="dark"] .ait-band.expert, :root[data-theme="dark"] .ait-band.strong { background: rgba(34,197,94,.14); color: #86efac; }
-        :root[data-theme="dark"] .ait-band.developing { background: rgba(245,158,11,.14); color: #fcd34d; }
-        :root[data-theme="dark"] .ait-band.foundation { background: rgba(239,68,68,.14); color: #fca5a5; }
-        .ait-score h1 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; letter-spacing: -0.035em; margin: 12px 0 8px; line-height: 1.2; }
-        .ait-score .meta { color: var(--g-muted); font-size: 13.5px; margin: 0 0 18px; }
-        .ait-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-        .ait-stat { padding: 12px 14px; border-radius: 12px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
-        .ait-stat span { display: block; font-size: 11.5px; font-weight: 700; color: var(--g-muted); text-transform: uppercase; letter-spacing: .06em; }
-        .ait-stat b { display: block; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; font-variant-numeric: tabular-nums; }
-        .ait-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-        .ait-panel { padding: 24px 26px; }
-        .ait-panel h2 { font-size: 15px; font-weight: 750; margin: 0 0 16px; display: flex; align-items: center; gap: 8px; }
-        .ait-panel h2 .ic { width: 17px; height: 17px; color: var(--g-accent); }
-        .ait-secbar { margin-bottom: 14px; }
-        .ait-secbar:last-child { margin-bottom: 0; }
-        .ait-secbar .row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
-        .ait-secbar .row b { font-weight: 650; }
-        .ait-secbar .row span { color: var(--g-muted); font-variant-numeric: tabular-nums; }
-        .ait-track { height: 10px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; }
-        .ait-track i { display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
-        .ait-track i.hi { background: linear-gradient(90deg, #059669, #10b981); }
-        .ait-track i.mid { background: linear-gradient(90deg, #4f46e5, #8b5cf6); }
-        .ait-track i.lo { background: linear-gradient(90deg, #f59e0b, #e11d48); }
-        .ait-summary { font-size: 14.5px; line-height: 1.7; color: var(--g-text-2); margin: 0; }
-        .ait-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-        .ait-list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--g-text-2); }
-        .ait-list li::before { content: ''; width: 22px; height: 22px; border-radius: 7px; background: var(--g-accent-soft) var(--mark) center / 13px no-repeat; }
-        .ait-list.good li::before { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f46e5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
-        .ait-list.focus li::before { background-color: var(--g-spark-soft); --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23be123c' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E"); }
-        .ait-list.plan { counter-reset: step; }
-        .ait-list.plan li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--g-accent-ink); background-image: none; }
-        .ait-subh { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g-muted); margin: 20px 0 10px; }
-        .ait-wscore { display: flex; align-items: baseline; gap: 4px; font-weight: 800; }
-        .ait-wscore b { font-size: 34px; letter-spacing: -0.04em; }
-        .ait-wscore span { color: var(--g-muted); font-size: 15px; }
-        .ait-review { margin-top: 16px; padding: 8px 0; }
-        .ait-review > h2 { padding: 16px 26px 8px; margin: 0; font-size: 15px; font-weight: 750; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .ait-rq { border-top: 1px solid var(--g-line); }
-        .ait-rq > button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 14px 26px; background: none; border: 0; text-align: left; font: inherit; color: var(--g-text); cursor: pointer; font-size: 14px; }
-        .ait-rq > button:hover { background: var(--g-fill-2); }
-        .ait-rq .mark { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
-        .ait-rq .mark.y { background: #dcfce7; color: #166534; }
-        .ait-rq .mark.n { background: #fee2e2; color: #991b1b; }
-        :root[data-theme="dark"] .ait-rq .mark.y { background: rgba(34,197,94,.14); color: #86efac; }
-        :root[data-theme="dark"] .ait-rq .mark.n { background: rgba(239,68,68,.14); color: #fca5a5; }
-        .ait-rq .chev { width: 16px; height: 16px; color: var(--g-muted); transition: transform 200ms ease; }
-        .ait-rq.open .chev { transform: rotate(90deg); }
-        .ait-rq .body { padding: 0 26px 18px 66px; font-size: 13.5px; line-height: 1.6; color: var(--g-text-2); overflow: hidden; }
-        .ait-rq .ans { display: grid; gap: 6px; margin-bottom: 10px; }
-        .ait-rq .ans div { padding: 8px 12px; border-radius: 9px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
-        .ait-rq .ans .right { border-color: color-mix(in srgb, #10b981 50%, transparent); background: color-mix(in srgb, #10b981 9%, var(--g-fill)); }
-        .ait-rq .ans .wrong { border-color: color-mix(in srgb, #ef4444 45%, transparent); background: color-mix(in srgb, #ef4444 7%, var(--g-fill)); }
-        .ait-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+        /* ---- results ---- */
+        .apt-score { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: center; padding: 26px 28px; }
+        .apt-ring { position: relative; width: 180px; height: 180px; }
+        .apt-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        .apt-ring .track { stroke: var(--g-fill-3); }
+        .apt-ring .val { stroke: var(--acc); stroke-linecap: round; }
+        .apt-ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+        .apt-ring .mid b { display: block; font-size: 42px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .apt-ring .mid span { display: block; font-size: 12px; color: var(--g-muted); font-weight: 600; margin-top: 4px; }
+        .apt-score h1 { font-size: clamp(20px, 2.2vw, 26px); font-weight: 700; letter-spacing: -0.02em; margin: 10px 0 6px; }
+        .apt-score .meta { color: var(--g-muted); font-size: 13.5px; margin: 0 0 16px; }
+        .apt-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+        .apt-stat { padding: 11px 13px; border-radius: 9px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .apt-stat span { display: block; font-size: 11px; font-weight: 600; color: var(--g-muted); text-transform: uppercase; letter-spacing: .05em; }
+        .apt-stat b { display: block; font-size: 19px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .apt-rank { margin-top: 16px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 16px 20px; }
+        .apt-rank .big { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; color: var(--g-accent-ink); font-variant-numeric: tabular-nums; }
+        .apt-rank p { margin: 0; color: var(--g-text-2); font-size: 14px; line-height: 1.5; }
+        .apt-rank .scale { position: relative; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #fecaca, #fde68a, #bbf7d0); margin-top: 10px; }
+        .apt-rank .scale i { position: absolute; top: -4px; width: 4px; height: 16px; border-radius: 2px; background: var(--g-text); transform: translateX(-50%); }
+        .apt-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+        .apt-panel { padding: 22px 24px; }
+        .apt-panel h2 { font-size: 15px; font-weight: 650; margin: 0 0 14px; }
+        .apt-secbar { margin-bottom: 13px; }
+        .apt-secbar:last-child { margin-bottom: 0; }
+        .apt-secbar .row { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 6px; }
+        .apt-secbar .row span { color: var(--g-muted); font-variant-numeric: tabular-nums; }
+        .apt-track { height: 8px; border-radius: 99px; background: var(--g-fill-3); overflow: hidden; }
+        .apt-track i { display: block; height: 100%; width: 100%; border-radius: inherit; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+        .apt-track i.hi { background: #10b981; } .apt-track i.mid { background: var(--acc); } .apt-track i.lo { background: #f59e0b; }
+        .apt-summary { font-size: 14.5px; line-height: 1.65; color: var(--g-text-2); margin: 0; }
+        .apt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+        .apt-list li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 14px; line-height: 1.55; color: var(--g-text-2); }
+        .apt-list li::before { content: ''; width: 20px; height: 20px; margin-top: 1px; border-radius: 6px; background: var(--g-accent-soft) var(--mark) center / 12px no-repeat; }
+        .apt-list.good li::before { background-color: #dcfce7; --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23166534' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+        .apt-list.focus li::before { background-color: #fef3c7; --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2392400e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 18h.01'/%3E%3C/svg%3E"); }
+        .apt-list.plan { counter-reset: step; }
+        .apt-list.plan li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: var(--g-accent-ink); background-image: none; }
+        .apt-subh { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--g-muted); margin: 18px 0 10px; }
+        .apt-review { margin-top: 16px; }
+        .apt-review > h2 { padding: 14px 22px; margin: 0; font-size: 15px; font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--g-rim); }
+        .apt-rq { border-top: 1px solid var(--g-line); }
+        .apt-rq:first-of-type { border-top: 0; }
+        .apt-rq > button { width: 100%; display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; align-items: center; padding: 13px 22px; background: none; border: 0; text-align: left; font: inherit; color: var(--g-text); cursor: pointer; font-size: 14px; }
+        .apt-rq > button:hover { background: var(--g-fill-2); }
+        .apt-rq .mark { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+        .apt-rq .mark.y { background: #dcfce7; color: #166534; }
+        .apt-rq .mark.n { background: #fee2e2; color: #991b1b; }
+        .apt-rq .mark.s { background: var(--g-fill-3); color: var(--g-muted); }
+        :root[data-theme="dark"] .apt-rq .mark.y, :root[data-theme="dark"] .apt-dot.ok { background: rgba(34,197,94,.14); color: #86efac; }
+        :root[data-theme="dark"] .apt-rq .mark.n, :root[data-theme="dark"] .apt-dot.no { background: rgba(239,68,68,.14); color: #fca5a5; }
+        .apt-rq .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .apt-rq .chev { width: 16px; height: 16px; color: var(--g-muted); transition: transform 200ms ease; }
+        .apt-rq.open .chev { transform: rotate(90deg); }
+        .apt-rq .body { padding: 0 22px 16px 60px; font-size: 13.5px; line-height: 1.6; color: var(--g-text-2); }
+        .apt-rq .body .qfull { white-space: pre-line; margin: 0 0 10px; color: var(--g-text); }
+        .apt-rq .ans { display: grid; gap: 6px; margin: 0 0 10px; }
+        .apt-rq .ans div { padding: 7px 11px; border-radius: 8px; background: var(--g-fill-2); border: 1px solid var(--g-line); }
+        .apt-rq .ans .right { border-color: color-mix(in srgb, #10b981 50%, transparent); background: color-mix(in srgb, #10b981 9%, var(--g-fill)); }
+        .apt-rq .ans .wrong { border-color: color-mix(in srgb, #ef4444 45%, transparent); background: color-mix(in srgb, #ef4444 7%, var(--g-fill)); }
+        .apt-rq .apt-seq, .apt-rq .apt-opts.figs { max-width: 420px; margin-bottom: 10px; }
+        .apt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+        .apt-wait { max-width: 520px; margin: 8vh auto 0; padding: 30px; text-align: center; }
+        .apt-wait h2 { font-size: 19px; font-weight: 700; margin: 0 0 6px; }
+        .apt-wait p { color: var(--g-muted); margin: 0; font-size: 14px; }
+        .apt-error { margin-top: 14px; padding: 11px 13px; border-radius: 9px; background: #fef2f2; color: #991b1b; font-size: 13.5px; text-align: left; border: 1px solid #fecaca; }
+        :root[data-theme="dark"] .apt-error { background: rgba(239,68,68,.1); color: #fca5a5; border-color: rgba(239,68,68,.3); }
+        .apt-spin { width: 36px; height: 36px; margin: 0 auto 14px; border-radius: 50%; border: 3px solid var(--g-fill-3); border-top-color: var(--acc); animation: apt-spin .8s linear infinite; }
+        @keyframes apt-spin { to { transform: rotate(360deg); } }
 
         @media (max-width: 1024px) {
-            .ait-hero, .ait-cols { grid-template-columns: minmax(0, 1fr); }
-            .ait-test { grid-template-columns: minmax(0, 1fr); }
-            .ait-nav { position: static; }
-            .ait-grid { grid-template-columns: repeat(10, 1fr); }
+            .apt-pick, .apt-cols, .apt-run { grid-template-columns: minmax(0, 1fr); }
+            .apt-about, .apt-nav { position: static; }
+            .apt-grid { grid-template-columns: repeat(10, 1fr); }
         }
         @media (max-width: 640px) {
-            .ait-intro, .ait-inside, .ait-q, .ait-write, .ait-panel { padding: 20px 18px; }
-            .ait-lengths { grid-template-columns: minmax(0, 1fr); }
-            .ait-tracks, .ait-topics { grid-template-columns: minmax(0, 1fr); }
-            .ait-score { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 24px 18px; }
-            .ait-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .ait-grid { grid-template-columns: repeat(6, 1fr); }
-            .ait-q-text { font-size: 17px; }
-            .ait-bar { flex-wrap: wrap; }
-            .ait-kbd { display: none; }
-            .ait-rq > button { padding: 14px 18px; }
-            .ait-rq .body { padding: 0 18px 16px 18px; }
-            .ait-hist-row { grid-template-columns: 1fr auto; }
-            .ait-hist-row .when { grid-column: 1 / -1; }
+            .apt-tests { grid-template-columns: minmax(0, 1fr); }
+            .apt-q, .apt-panel { padding: 18px 16px; }
+            .apt-score { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 22px 16px; }
+            .apt-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .apt-grid { grid-template-columns: repeat(6, 1fr); }
+            .apt-q-text { font-size: 16px; }
+            .apt-bar { flex-wrap: wrap; }
+            .apt-kbd { display: none; }
+            .apt-opts.figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .apt-rq > button { padding: 13px 16px; }
+            .apt-rq .body { padding: 0 16px 14px; }
+            .apt-table th:nth-child(4), .apt-table td:nth-child(4) { display: none; }
         }
         @media print {
-            .ait-actions, .ait-bar, .ws-side, .ws-top, .ws-rail { display: none !important; }
-            .ait-rq .body { display: block !important; }
+            .apt-actions, .apt-bar, .ws-side, .ws-top, .ws-rail { display: none !important; }
+            .apt-rq .body { display: block !important; }
         }
     </style>
 </head>
 <body data-ws-page="aitest" class="ws-app ws-corporate ws-b24">
-<main class="ait" id="ait" aria-live="polite">
+<main class="apt" id="apt" aria-live="polite">
 
-    <!-- 1. Setup -->
-    <section id="v-setup" aria-labelledby="ait-title">
-        <div class="ait-hero">
-            <div class="ait-card ait-intro" data-fx="rise">
-                <span class="ait-eyebrow"><span class="ic ic-sparkle" aria-hidden="true"></span>Skills assessment</span>
-                <h1 id="ait-title">Test your aptitude, reasoning and job skills</h1>
-                <p class="lead">Pick a track: a full comprehensive check, or focused practice on the aptitude and reasoning topics used in placement and promotion tests. Timed, scored on the server, with a topic-by-topic report and the working for every answer.</p>
-
-                <form id="ait-form" novalidate>
-                    <div class="ait-field">
-                        <span class="ait-label" id="ait-track-l">Track</span>
-                        <div class="ait-tracks" role="radiogroup" aria-labelledby="ait-track-l" id="ait-track"></div>
-                    </div>
-                    <div class="ait-field" id="ait-topics-f" hidden>
-                        <div class="ait-label-row"><span class="ait-label" id="ait-topics-l">Topics</span><button type="button" class="ait-link" id="ait-topics-all">Select all</button></div>
-                        <div class="ait-topics" role="group" aria-labelledby="ait-topics-l" id="ait-topics"></div>
-                        <p class="ait-hint" id="ait-topics-hint"></p>
-                    </div>
-                    <div class="ait-field" id="ait-role-f">
-                        <label class="ait-label" for="ait-role"><span id="ait-role-label">Role to assess</span> <span class="opt" id="ait-role-opt">(optional)</span></label>
-                        <input class="ait-input" id="ait-role" name="role" maxlength="80" autocomplete="organization-title" placeholder="e.g. Sales executive" list="ait-role-list">
-                        <datalist id="ait-role-list"></datalist>
-                        <div class="ait-chips" id="ait-role-chips" role="group" aria-label="Common roles"></div>
-                    </div>
-                    <div class="ait-field" id="ait-focus-f">
-                        <label class="ait-label" for="ait-focus">Skills to emphasise <span class="opt">(optional)</span></label>
-                        <input class="ait-input" id="ait-focus" name="focus" maxlength="160" placeholder="e.g. Excel, negotiation, customer handling">
-                    </div>
-                    <div class="ait-field">
-                        <span class="ait-label" id="ait-level-l">Level</span>
-                        <div class="ait-seg" role="radiogroup" aria-labelledby="ait-level-l" id="ait-level">
-                            <span class="thumb" aria-hidden="true"></span>
-                            <button type="button" role="radio" data-v="entry">Foundation</button>
-                            <button type="button" role="radio" data-v="mid">Intermediate</button>
-                            <button type="button" role="radio" data-v="senior">Advanced</button>
-                        </div>
-                    </div>
-                    <div class="ait-field">
-                        <span class="ait-label" id="ait-len-l">Length</span>
-                        <div class="ait-lengths" role="radiogroup" aria-labelledby="ait-len-l" id="ait-length">
-                            <button type="button" class="ait-len" role="radio" data-v="quick"><b>Quick</b><span data-len-meta>15 questions</span></button>
-                            <button type="button" class="ait-len" role="radio" data-v="standard"><b>Standard</b><span data-len-meta>25 questions</span></button>
-                            <button type="button" class="ait-len" role="radio" data-v="full"><b>Full</b><span data-len-meta>40 questions</span></button>
-                        </div>
-                    </div>
-                    <p class="ait-error" id="ait-setup-error" role="alert" hidden></p>
-                    <div class="ait-start">
-                        <button type="submit" class="ait-btn primary lg" id="ait-start"><span class="ic ic-sparkle" aria-hidden="true"></span>Start assessment</button>
-                        <small><span class="ic ic-clock" aria-hidden="true"></span>The timer starts when the first question appears.</small>
-                    </div>
-                </form>
+    <!-- 1. Choose a test -->
+    <section id="v-pick" aria-labelledby="apt-title">
+        <div class="apt-head">
+            <div>
+                <span class="apt-eyebrow">Learning and development</span>
+                <h1 id="apt-title">Aptitude tests</h1>
+                <p>Timed tests in the format employers use: numerical, verbal, logical and non-verbal reasoning. Every test is new each time, every answer is worked out, not guessed, and you see how you rank against everyone who has taken the same test.</p>
             </div>
-
-            <aside class="ait-card ait-inside" data-fx="rise" aria-labelledby="ait-inside-h">
-                <h2 id="ait-inside-h">What's inside</h2>
-                <p id="ait-inside-sub"></p>
-                <ul class="ait-sec-list" id="ait-inside-list"></ul>
-                <p class="ait-note"><span class="ic ic-shield" aria-hidden="true"></span><span id="ait-inside-note"></span></p>
+        </div>
+        <div class="apt-pick">
+            <div class="apt-tests" role="radiogroup" aria-label="Tests" id="apt-tests"></div>
+            <aside class="apt-card apt-about" aria-labelledby="apt-about-h">
+                <h2 id="apt-about-h"></h2>
+                <p id="apt-about-d"></p>
+                <div class="apt-facts">
+                    <div><span>Questions</span><b id="apt-f-q"></b></div>
+                    <div><span>Time</span><b id="apt-f-t"></b></div>
+                    <div><span>Sections</span><b id="apt-f-s"></b></div>
+                </div>
+                <ul class="apt-secs" id="apt-secs"></ul>
+                <span class="apt-label" id="apt-mode-l">Mode</span>
+                <div class="apt-seg" role="radiogroup" aria-labelledby="apt-mode-l" id="apt-mode">
+                    <button type="button" role="radio" data-v="exam">Exam</button>
+                    <button type="button" role="radio" data-v="practice">Practice</button>
+                </div>
+                <p class="apt-hint" id="apt-mode-hint"></p>
+                <div class="apt-rules">
+                    <ul>
+                        <li>Work at a steady pace and don't spend too long on any one question.</li>
+                        <li>You can skip a question and come back to it: the question panel shows what is left.</li>
+                        <li>Questions get harder as each section goes on.</li>
+                        <li>Leaving this tab during an exam is noted on your result.</li>
+                    </ul>
+                </div>
+                <button type="button" class="apt-btn primary lg" id="apt-begin">Begin</button>
+                <p class="apt-error" id="apt-pick-error" role="alert" hidden></p>
             </aside>
         </div>
-
-        <section class="ait-card ait-history" aria-labelledby="ait-hist-h" data-fx="rise">
-            <h2 id="ait-hist-h">Your past assessments</h2>
-            <div id="ait-history"><p class="ait-empty">Loading…</p></div>
+        <section class="apt-card apt-history" aria-labelledby="apt-hist-h">
+            <h2 id="apt-hist-h">Your recent results</h2>
+            <div id="apt-history"><p class="apt-empty">Loading…</p></div>
         </section>
     </section>
 
-    <!-- 2. Generating / grading -->
+    <!-- 2. Waiting (starting or marking) -->
     <section id="v-wait" hidden>
-        <div class="ait-card ait-wait">
-            <div class="ait-orb" id="ait-orb"><span class="ic ic-sparkle" aria-hidden="true"></span></div>
-            <h2 id="ait-wait-title">Building your assessment</h2>
-            <p id="ait-wait-sub">Writing questions for your role. This takes about 10 to 20 seconds.</p>
-            <ol class="ait-steps" id="ait-steps"></ol>
-            <div class="ait-error" id="ait-wait-error" role="alert" hidden></div>
-            <div class="ait-actions" id="ait-wait-actions" hidden style="justify-content:center">
-                <button type="button" class="ait-btn" id="ait-wait-back">Back</button>
-                <button type="button" class="ait-btn primary" id="ait-wait-retry">Try again</button>
+        <div class="apt-card apt-wait">
+            <div class="apt-spin" id="apt-spin" aria-hidden="true"></div>
+            <h2 id="apt-wait-title">Preparing your test</h2>
+            <p id="apt-wait-sub"></p>
+            <div class="apt-error" id="apt-wait-error" role="alert" hidden></div>
+            <div class="apt-actions" id="apt-wait-actions" hidden style="justify-content:center">
+                <button type="button" class="apt-btn" id="apt-wait-back">Back</button>
+                <button type="button" class="apt-btn primary" id="apt-wait-retry">Try again</button>
             </div>
         </div>
     </section>
 
     <!-- 3. The test -->
     <section id="v-test" hidden>
-        <div class="ait-card ait-bar">
+        <div class="apt-card apt-bar">
             <div class="grow">
-                <div class="role" id="ait-bar-role"></div>
-                <div class="ait-progress" aria-hidden="true"><i id="ait-bar-prog"></i></div>
+                <div class="ttl" id="apt-bar-title"></div>
+                <div class="apt-progress" aria-hidden="true"><i id="apt-bar-prog"></i></div>
             </div>
-            <span class="ait-pill accent" id="ait-bar-count"></span>
-            <span class="ait-timer" id="ait-timer" role="timer" aria-label="Time left"><span class="ic ic-clock" aria-hidden="true"></span><span id="ait-time">--:--</span></span>
+            <span class="apt-pill acc" id="apt-bar-count"></span>
+            <span class="apt-timer" id="apt-timer" role="timer" aria-label="Time left"><span class="ic ic-clock" aria-hidden="true"></span><span id="apt-time">--:--</span></span>
         </div>
-        <div class="ait-test">
-            <div>
-                <article class="ait-card ait-q" id="ait-q" aria-labelledby="ait-q-text">
-                    <div class="ait-q-head">
-                        <span class="ait-pill accent" id="ait-q-sec"></span>
-                        <span class="ait-pill" id="ait-q-skill" hidden></span>
-                        <span class="num" id="ait-q-num"></span>
-                    </div>
-                    <div id="ait-q-body">
-                        <p class="ait-q-text" id="ait-q-text"></p>
-                        <div id="ait-q-data"></div>
-                        <div class="ait-opts" id="ait-opts" role="radiogroup" aria-labelledby="ait-q-text"></div>
-                    </div>
-                    <div class="ait-q-foot">
-                        <button type="button" class="ait-btn" id="ait-prev"><span class="ic ic-arrow" style="transform:scaleX(-1)" aria-hidden="true"></span>Previous</button>
-                        <button type="button" class="ait-btn ait-flag" id="ait-flag" aria-pressed="false"><span class="ic ic-flag" aria-hidden="true"></span>Flag</button>
-                        <span class="sp"></span>
-                        <span class="ait-kbd"><kbd>A</kbd>–<kbd>D</kbd> answer · <kbd>←</kbd><kbd>→</kbd> move</span>
-                        <button type="button" class="ait-btn primary" id="ait-next">Next<span class="ic ic-arrow" aria-hidden="true"></span></button>
-                    </div>
-                </article>
-                <article class="ait-card ait-write" id="ait-write" hidden aria-labelledby="ait-w-title">
-                    <div class="ait-q-head"><span class="ait-pill spark">Written task</span><span class="num">Marked by AI · 20% of your score</span></div>
-                    <h2 id="ait-w-title" style="font-size:20px;font-weight:800;letter-spacing:-.03em;margin:0"></h2>
-                    <div class="ait-scenario"><p style="margin:0 0 10px" id="ait-w-scenario"></p><p style="margin:0"><b>Your task: </b><span id="ait-w-ask"></span></p></div>
-                    <label class="ait-label" for="ait-answer">Your answer</label>
-                    <textarea class="ait-textarea" id="ait-answer" maxlength="6000" placeholder="Write your answer here…"></textarea>
-                    <div class="ait-wc"><span id="ait-wc">0 words</span><span>Aim for 120 to 250 words</span></div>
-                    <div class="ait-q-foot">
-                        <button type="button" class="ait-btn" id="ait-w-back"><span class="ic ic-arrow" style="transform:scaleX(-1)" aria-hidden="true"></span>Back to questions</button>
-                        <span class="sp"></span>
-                        <button type="button" class="ait-btn primary" id="ait-submit"><span class="ic ic-check" aria-hidden="true"></span>Submit assessment</button>
-                    </div>
-                </article>
-            </div>
-            <aside class="ait-card ait-nav" aria-label="Questions">
-                <div id="ait-navgrid"></div>
-                <div class="ait-legend"><span><i style="background:var(--g-accent-soft)"></i>Answered</span><span><i style="background:var(--g-spark)"></i>Flagged</span><span><i style="box-shadow:inset 0 0 0 2px var(--g-accent)"></i>Current</span></div>
-                <button type="button" class="ait-btn" id="ait-go-write"><span class="ic ic-pen" aria-hidden="true"></span>Written task</button>
+        <div class="apt-run">
+            <article class="apt-card apt-q" id="apt-q" aria-labelledby="apt-q-text">
+                <div class="apt-q-head">
+                    <span class="apt-pill acc" id="apt-q-sec"></span>
+                    <span class="apt-pill" id="apt-q-skill" hidden></span>
+                    <span class="num" id="apt-q-num"></span>
+                </div>
+                <div id="apt-q-body">
+                    <p class="apt-q-text" id="apt-q-text"></p>
+                    <div id="apt-q-extra"></div>
+                    <div class="apt-opts" id="apt-opts" role="radiogroup" aria-labelledby="apt-q-text"></div>
+                    <div class="apt-feedback" id="apt-feedback" hidden></div>
+                </div>
+                <div class="apt-q-foot">
+                    <button type="button" class="apt-btn" id="apt-prev"><span class="ic ic-arrow" style="transform:scaleX(-1)" aria-hidden="true"></span>Previous</button>
+                    <button type="button" class="apt-btn apt-flag" id="apt-flag" aria-pressed="false"><span class="ic ic-flag" aria-hidden="true"></span>Flag</button>
+                    <button type="button" class="apt-btn" id="apt-check" hidden>Check answer</button>
+                    <span class="sp"></span>
+                    <span class="apt-kbd"><kbd>A</kbd>–<kbd>D</kbd> answer · <kbd>←</kbd><kbd>→</kbd> move</span>
+                    <button type="button" class="apt-btn primary" id="apt-next">Next<span class="ic ic-arrow" aria-hidden="true"></span></button>
+                </div>
+            </article>
+            <aside class="apt-card apt-nav" aria-label="Questions">
+                <div id="apt-navgrid"></div>
+                <div class="apt-legend" id="apt-legend"></div>
+                <button type="button" class="apt-btn primary" id="apt-submit"><span class="ic ic-check" aria-hidden="true"></span>Submit test</button>
             </aside>
         </div>
     </section>
 
-    <!-- 4. Report -->
-    <section id="v-report" hidden aria-labelledby="ait-r-head"></section>
+    <!-- 4. Results -->
+    <section id="v-report" hidden aria-labelledby="apt-r-head"></section>
 </main>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ait-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs></svg>
-
 <script src="/ui/shell.js"></script>
-<script>WSShell.mount({ active: 'aitest', crumb: 'AI skills assessment', layout: 'b24' });</script>
+<script>WSShell.mount({ active: 'aitest', crumb: 'Aptitude tests', layout: 'b24' });</script>
 <script src="/ui/vendor/supabase-js.js"></script>
 <script src="/presence.js"></script>
 <script src="/notifications.js"></script>
 <script>
 (function () {
     'use strict';
-    var ROLES = ['Sales executive', 'Customer support', 'Accountant', 'Marketing executive', 'HR executive', 'Operations', 'Software developer', 'Data analyst', 'Office administrator', 'Team lead'];
-    // Mirrors lib/aptitude-bank.js and lib/ai-assessment.js (the server decides; this only shows the plan).
-    var TOPICS = {
-        aptitude: [['percent', 'Percentages', 'Percent of, change, successive changes'], ['profit', 'Profit, loss and discount', 'Cost, selling price, mark-up'], ['ratio', 'Ratio and proportion', 'Sharing, combining ratios'],
-            ['average', 'Averages', 'Mean, adding or replacing a value'], ['interest', 'Simple and compound interest', 'Interest and amount'], ['timework', 'Time and work', 'Working together, pipes'],
-            ['speed', 'Speed, time and distance', 'Trains, average speed, meeting'], ['numbers', 'Number system', 'LCM, HCF, remainders, unit digits'], ['ages', 'Problems on ages', 'Present, past and future ages'],
-            ['data', 'Data interpretation', 'Reading a data table']],
-        reasoning: [['series', 'Number series', 'Find the rule, the next term'], ['letters', 'Letter series', 'Alphabet patterns and pairs'], ['coding', 'Coding and decoding', 'Letter-shift codes'],
-            ['relations', 'Blood relations', 'Family-tree statements'], ['direction', 'Direction sense', 'Turns, distances, bearings'], ['ranking', 'Ranking and order', 'Positions, ordering clues'],
-            ['syllogism', 'Syllogisms', 'Which conclusions follow'], ['analogy', 'Number analogies', 'Find the shared rule'], ['oddone', 'Odd one out', 'The number that does not fit'],
-            ['clock', 'Clocks', 'Angles between the hands'], ['calendar', 'Calendars', 'Days of the week across dates']]
-    };
-    var TRACKS = [
-        { key: 'comprehensive', label: 'Comprehensive', d: 'Aptitude, reasoning, verbal, role and judgement, and a written task', icon: 'sparkle', tag: 'Complete', role: 'optional', writing: true },
-        { key: 'aptitude', label: 'Quantitative aptitude', d: 'Percentages, interest, time and work, data and more', icon: 'chart', tag: 'Verified', role: 'none' },
-        { key: 'reasoning', label: 'Logical reasoning', d: 'Series, coding, syllogisms, directions and more', icon: 'target', tag: 'Verified', role: 'none' },
-        { key: 'verbal', label: 'Verbal ability', d: 'Grammar, vocabulary, reading and business writing', icon: 'chat', tag: 'AI', role: 'optional', writing: true },
-        { key: 'role', label: 'Role and judgement', d: 'Job knowledge and workplace decisions for a role', icon: 'briefcase', tag: 'AI', role: 'required', writing: true }
+    // The catalogue as the page shows it; the server (lib/ai-assessment.js) decides.
+    var TESTS = [
+        { key: 'mixed', name: 'Mixed aptitude test', icon: 'sparkle', minutes: 12, d: 'Numerical, verbal, logical and non-verbal reasoning in one short test.', tag: 'Popular',
+            secs: [['Numerical reasoning', 4], ['Verbal reasoning', 4], ['Logical reasoning', 4], ['Non-verbal reasoning', 3]] },
+        { key: 'numerical', name: 'Numerical reasoning', icon: 'chart', minutes: 15, d: 'Percentages, ratios, rates and reading data tables.',
+            secs: [['Percentages and money', 3], ['Ratios and averages', 3], ['Data interpretation', 3], ['Speed, time and work', 3]] },
+        { key: 'verbal', name: 'Verbal reasoning', icon: 'doc', minutes: 12, d: 'Passages (true, false or cannot say), vocabulary and word relationships.',
+            secs: [['Reading comprehension', 6], ['Vocabulary', 3], ['Word relationships', 3]] },
+        { key: 'logical', name: 'Logical reasoning', icon: 'target', minutes: 12, d: 'Series, syllogisms, codes, directions and patterns.',
+            secs: [['Series', 3], ['Deduction', 3], ['Codes and directions', 3], ['Patterns', 3]] },
+        { key: 'abstract', name: 'Non-verbal reasoning', icon: 'board', minutes: 10, d: 'Figure series and odd-figure-out: abstract patterns, no words or numbers.',
+            secs: [['Figure series', 8], ['Odd figure out', 4]] },
+        { key: 'full', name: 'Full aptitude battery', icon: 'report', minutes: 30, d: 'A longer test across all four areas, like a full recruitment assessment.',
+            secs: [['Numerical reasoning', 8], ['Verbal reasoning', 8], ['Logical reasoning', 8], ['Non-verbal reasoning', 6]] }
     ];
-    var COUNTS = { quick: 15, standard: 25, full: 40 };
-    var LEVEL_LABEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced' };
-    var STORE = 'ws-aitest-v1';
-    var trackOf = function (k) { return TRACKS.filter(function (t) { return t.key === k; })[0] || TRACKS[0]; };
-    var spread = function (count, n) { var a = []; for (var i = 0; i < n; i++) a.push(Math.floor(count / n) + (i < count % n ? 1 : 0)); return a; };
-    var minutes = function (track, length) { return COUNTS[length] + (trackOf(track).writing ? 8 : 0); };
-    var titleOf = function (st) { var t = trackOf(st.track); return t.role === 'none' ? t.label : (st.role || t.label); };
+    var STORE = 'ws-aptitude-v2';
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var fx = function () { return window.WSFx && !window.WSFx.reduced && window.WSFx.animate ? window.WSFx : null; };
+    var testOf = function (k) { return TESTS.filter(function (t) { return t.key === k; })[0] || TESTS[0]; };
+    var count = function (t) { return t.secs.reduce(function (a, s) { return a + s[1]; }, 0); };
 
-    var sb = null, me = null;
-    var setup = { track: 'comprehensive', role: '', focus: '', level: 'mid', length: 'standard' };
-    var picked = { aptitude: TOPICS.aptitude.map(function (t) { return t[0]; }), reasoning: TOPICS.reasoning.map(function (t) { return t[0]; }) };
-    var T = null;          // the running test: { token, setup, sections, questions, writing, choices, flags, at, deadline, startedAt, away }
+    var sb = null;
+    var choice = { test: 'mixed', mode: 'exam' };
+    var T = null;   // the running test
     var timer = null;
 
     /* ---------------------------------------------------------------- data */
@@ -483,12 +401,7 @@
         }
         return sb;
     }
-    async function session() {
-        var c = await client();
-        var s = (await c.auth.getSession()).data.session;
-        if (s) me = s.user;
-        return s;
-    }
+    async function session() { var c = await client(); return (await c.auth.getSession()).data.session; }
     async function api(body) {
         var s = await session();
         var r = await fetch('/api/quiz', {
@@ -498,528 +411,399 @@
         });
         var data = null;
         try { data = await r.json(); } catch (e) { /* not JSON */ }
-        if (!r.ok) {
-            var err = new Error((data && data.message) || 'The AI service is not available right now. Please try again.');
-            err.status = r.status; throw err;
-        }
+        if (!r.ok) { var err = new Error((data && data.message) || 'The test service is not available right now. Please try again.'); err.status = r.status; throw err; }
         return data;
     }
     function save() { try { if (T) sessionStorage.setItem(STORE, JSON.stringify(T)); else sessionStorage.removeItem(STORE); } catch (e) { /* private mode */ } }
-    function restore() { try { var t = JSON.parse(sessionStorage.getItem(STORE) || 'null'); return t && t.token && t.deadline > Date.now() ? t : null; } catch (e) { return null; } }
+    function restore() { try { var t = JSON.parse(sessionStorage.getItem(STORE) || 'null'); return t && t.token && (!t.deadline || t.deadline > Date.now()) ? t : null; } catch (e) { return null; } }
 
-    /* ---------------------------------------------------------------- views */
+    /* --------------------------------------------------------------- views */
     function show(id) {
-        ['v-setup', 'v-wait', 'v-test', 'v-report'].forEach(function (v) { $(v).hidden = v !== id; });
+        ['v-pick', 'v-wait', 'v-test', 'v-report'].forEach(function (v) { $(v).hidden = v !== id; });
         var el = $(id), F = fx();
-        if (F) F.animate(el, { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] }, { duration: 0.36, ease: F.ease }).finished.then(function () { el.style.transform = ''; el.style.opacity = ''; });
+        if (F) F.animate(el, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0px)'] }, { duration: 0.3, ease: F.ease }).finished.then(function () { el.style.transform = ''; el.style.opacity = ''; });
         window.scrollTo(0, 0);
     }
 
-    /* ---------------------------------------------------------------- setup */
-    function pick(group, v) {
-        var btns = group.querySelectorAll('[role="radio"]'), idx = 0;
-        btns.forEach(function (b, i) { var on = b.dataset.v === v; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; if (on) idx = i; });
-        var thumb = group.querySelector('.thumb');
-        if (thumb) {
-            thumb.style.width = 'calc((100% - 16px) / 3)';
-            var target = 'translateX(calc(' + idx + ' * (100% + 4px)))';
-            var F = fx();
-            if (F && thumb.dataset.ready) F.animate(thumb, { transform: target }, F.spring); else thumb.style.transform = target;
-            thumb.dataset.ready = '1';
-        }
-    }
-    function radioKeys(group, key) {
-        group.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (!b) return; setup[key] = b.dataset.v; pick(group, b.dataset.v); refresh(); });
-        group.addEventListener('keydown', function (e) {
-            if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key) < 0) return;
-            e.preventDefault();
-            var btns = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
-            var i = btns.findIndex(function (b) { return b.getAttribute('aria-checked') === 'true'; });
-            i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
-            setup[key] = btns[i].dataset.v; pick(group, btns[i].dataset.v); btns[i].focus(); refresh();
-        });
-    }
-    /** The sections the server will build, for the "What's inside" panel and the waiting steps. */
-    function planView(st) {
-        var count = COUNTS[st.length], t = trackOf(st.track), parts;
-        if (t.role === 'none') {
-            var names = {}; TOPICS[st.track].forEach(function (x) { names[x[0]] = x; });
-            parts = picked[st.track].slice(0, count).map(function (k) { return { name: names[k][1], d: names[k][2], icon: st.track === 'aptitude' ? 'chart' : 'target', v: true }; });
-        } else if (st.track === 'verbal') {
-            parts = [['Grammar and usage', 'Errors, tenses, agreement'], ['Vocabulary', 'Words in context, confusables'], ['Reading comprehension', 'Short passages, inference'], ['Business communication', 'Tone, clarity, email lines']].map(function (x) { return { name: x[0], d: x[1], icon: 'chat' }; });
-        } else if (st.track === 'role') {
-            parts = [{ name: 'Role knowledge', d: 'Tools, terms and practice', icon: 'briefcase' }, { name: 'Workplace judgement', d: 'Realistic scenarios', icon: 'users' }];
+    /* ------------------------------------------------------------- figures */
+    // Draws a figure the server described (lib/aptitude-bank.js): shape k,
+    // sides n, rotation r, shaded f, dots d, corner marker m, mirrored x.
+    function figSvg(f) {
+        var fill = f.f ? 'currentColor' : 'none', shape;
+        if (f.k === 'poly') {
+            var pts = [];
+            for (var i = 0; i < f.n; i++) { var a = (-90 + 360 * i / f.n) * Math.PI / 180; pts.push((40 + 20 * Math.cos(a)).toFixed(1) + ',' + (36 + 20 * Math.sin(a)).toFixed(1)); }
+            shape = '<polygon points="' + pts.join(' ') + '" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>';
+        } else if (f.k === 'arrow') {
+            shape = '<path d="M40 13 L56 32 H46 V58 H34 V32 H24 Z" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" transform="rotate(' + (f.r || 0) + ' 40 36)"/>';
         } else {
-            parts = [{ name: 'Quantitative aptitude', d: 'All ten aptitude topics', icon: 'chart', v: true }, { name: 'Logical reasoning', d: 'All eleven reasoning topics', icon: 'target', v: true },
-                { name: 'Verbal and communication', d: 'Grammar, clarity, comprehension', icon: 'chat' }, { name: 'Role knowledge', d: 'Tools, terms and practice', icon: 'briefcase' }, { name: 'Workplace judgement', d: 'Realistic scenarios', icon: 'users' }];
+            shape = '<g transform="rotate(' + (f.r || 0) + ' 40 36)' + (f.x ? ' translate(80 0) scale(-1 1)' : '') + '"><rect x="29" y="14" width="4" height="44" rx="1" fill="currentColor"/>' +
+                '<path d="M33 15 L54 23 L33 32 Z" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></g>';
         }
-        var n = spread(count, parts.length);
-        parts.forEach(function (p, i) { p.n = n[i]; });
-        return parts;
+        var dots = '';
+        for (var j = 0; j < (f.d || 0); j++) dots += '<circle cx="' + (40 - ((f.d - 1) * 4) + j * 8) + '" cy="72" r="2.7" fill="currentColor"/>';
+        var corners = [[4, 4], [68, 4], [68, 64], [4, 64]];
+        var mark = f.m >= 0 && f.m <= 3 ? '<rect x="' + corners[f.m][0] + '" y="' + corners[f.m][1] + '" width="8" height="8" rx="1.5" fill="currentColor"/>' : '';
+        return '<svg class="fig" viewBox="0 0 80 80" aria-hidden="true">' + shape + dots + mark + '</svg>';
     }
-    function refresh() {
-        var t = trackOf(setup.track), parts = planView(setup);
-        // Fields that belong to the track.
-        $('ait-topics-f').hidden = t.role !== 'none';
-        $('ait-role-f').hidden = t.role === 'none';
-        $('ait-focus-f').hidden = t.role === 'none' || setup.track === 'verbal';
-        $('ait-role-label').textContent = t.role === 'required' ? 'Role to assess' : 'Your role';
-        $('ait-role-opt').textContent = t.role === 'required' ? '' : '(optional, sets the context)';
-        if (t.role === 'none') renderTopics();
-        // Lengths: questions and minutes for this track.
-        document.querySelectorAll('#ait-length [data-v]').forEach(function (b) { b.querySelector('[data-len-meta]').textContent = COUNTS[b.dataset.v] + ' questions · ' + minutes(setup.track, b.dataset.v) + ' min'; });
-        // What's inside.
-        $('ait-inside-sub').textContent = t.role === 'none'
-            ? parts.length + (parts.length === 1 ? ' topic' : ' topics') + ', questions made fresh for every attempt.'
-            : setup.track === 'comprehensive' ? 'A complete check across five areas and a written task.' : 'Written for your level' + (t.role === 'required' ? ' and role.' : '.');
-        $('ait-inside-list').innerHTML = parts.map(function (p) {
-            return '<li><span class="ico"><span class="ic ic-' + p.icon + '"></span></span><span><b>' + esc(p.name) + '</b><span class="d">' + esc(p.d) + (p.v ? ' · verified answers' : '') + '</span></span><span class="n">' + p.n + '</span></li>';
-        }).join('') + (t.writing ? '<li><span class="ico"><span class="ic ic-pen"></span></span><span><b>Written task</b><span class="d">Marked by AI against a rubric</span></span><span class="n">1</span></li>' : '');
-        $('ait-inside-note').textContent = (t.role === 'none' || setup.track === 'comprehensive'
-            ? 'Aptitude and reasoning answers are computed, not guessed by AI, and every explanation shows the working. '
-            : 'AI questions are kept only when their answer and explanation agree. ') + 'Answers are checked on the server; leaving this tab during the test is noted on your report.';
-        $('ait-setup-error').hidden = true;
+    function seqHtml(fig) {
+        if (!fig || !fig.seq) return '';
+        return '<div class="apt-seq" role="img" aria-label="A series of four figures followed by a missing fifth">' +
+            fig.seq.map(function (s) { return '<div class="cell">' + figSvg(s) + '</div>'; }).join('') + '<div class="cell q">?</div></div>';
     }
-    function renderTracks() {
-        $('ait-track').innerHTML = TRACKS.map(function (t) {
-            var on = t.key === setup.track;
-            return '<button type="button" class="ait-trk" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-v="' + t.key + '">' +
-                '<span class="ico"><span class="ic ic-' + t.icon + '" aria-hidden="true"></span></span><b>' + esc(t.label) + '</b><span class="d">' + esc(t.d) + '</span>' +
-                '<span class="tag' + (t.tag === 'Verified' ? ' v' : '') + '">' + esc(t.tag) + '</span></button>';
-        }).join('');
+    function tableHtml(d) {
+        return '<p class="apt-data-cap">' + esc(d.caption) + '</p><table class="apt-data" aria-label="' + esc(d.caption) + '"><thead><tr>' + d.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            d.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     }
-    function setTrack(k) {
-        setup.track = k;
-        $('ait-track').querySelectorAll('[role="radio"]').forEach(function (b) { var on = b.dataset.v === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-        refresh();
-    }
-    function renderTopics() {
-        var list = TOPICS[setup.track], sel = picked[setup.track];
-        $('ait-topics').innerHTML = list.map(function (t) {
-            return '<button type="button" class="ait-topic" aria-pressed="' + (sel.indexOf(t[0]) >= 0) + '" data-topic="' + t[0] + '"><span class="box" aria-hidden="true"></span><b>' + esc(t[1]) + '</b><span class="d">' + esc(t[2]) + '</span></button>';
-        }).join('');
-        $('ait-topics-all').textContent = sel.length === list.length ? 'Clear all' : 'Select all';
-        $('ait-topics-hint').textContent = sel.length + ' of ' + list.length + ' topics' + (sel.length > COUNTS[setup.length] ? ' · the first ' + COUNTS[setup.length] + ' are used at this length' : '') + '.';
-    }
-    function chips() {
-        $('ait-role-list').innerHTML = ROLES.map(function (r) { return '<option value="' + esc(r) + '">'; }).join('');
-        $('ait-role-chips').innerHTML = ROLES.slice(0, 8).map(function (r) { return '<button type="button" class="ait-chip" aria-pressed="false" data-role="' + esc(r) + '">' + esc(r) + '</button>'; }).join('');
-        var sync = function () { var v = $('ait-role').value.trim().toLowerCase(); $('ait-role-chips').querySelectorAll('.ait-chip').forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.role.toLowerCase() === v)); }); };
-        $('ait-role-chips').addEventListener('click', function (e) { var c = e.target.closest('.ait-chip'); if (!c) return; $('ait-role').value = c.dataset.role; sync(); $('ait-setup-error').hidden = true; });
-        $('ait-role').addEventListener('input', function () { sync(); $('ait-setup-error').hidden = true; });
+    /** Question text: a passage and its statement get their own blocks. */
+    function qHtml(text) {
+        var m = /^([\s\S]*?)\n\n([\s\S]*?)\n\nStatement: ([\s\S]*)$/.exec(text);
+        if (!m) return esc(text);
+        return esc(m[1]) + '<span class="passage">' + esc(m[2]) + '</span><span class="stmt"><b>Statement:</b> ' + esc(m[3]) + '</span>';
     }
 
-    async function loadHistory() {
-        var host = $('ait-history');
-        try {
-            var s = await session();
-            if (!s) { host.innerHTML = '<p class="ait-empty">Sign in to see your past assessments.</p>'; return; }
-            var r = await sb.from('quiz_results').select('category_label, ai_topic, accuracy, score, total, difficulty, created_at').eq('user_id', s.user.id).eq('category', 'ai-assessment').order('created_at', { ascending: false }).limit(8);
-            if (r.error) throw r.error;
-            if (!r.data || !r.data.length) { host.innerHTML = '<p class="ait-empty">No assessments yet. Your results will appear here.</p>'; return; }
-            host.innerHTML = r.data.map(function (x) {
-                var b = band(x.accuracy || 0);
-                return '<div class="ait-hist-row"><div><b>' + esc(x.ai_topic || x.category_label || 'Assessment') + '</b> <span class="ait-pill" style="margin-left:6px">' + esc(levelLabel(x.difficulty)) + '</span><div class="when">' +
-                    esc(new Date(x.created_at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + (x.score || 0) + '/' + (x.total || 0) + ' questions right</div></div>' +
-                    '<span class="ait-band ' + b.key + '">' + esc(b.label) + '</span><span class="sc">' + (x.accuracy || 0) + '%</span></div>';
-            }).join('');
-        } catch (e) {
-            host.innerHTML = '<p class="ait-empty">Past assessments could not be loaded.</p>';
-        }
+    /* -------------------------------------------------------- choose a test */
+    function renderTests() {
+        $('apt-tests').innerHTML = TESTS.map(function (t) {
+            var on = t.key === choice.test;
+            return '<button type="button" class="apt-test" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-v="' + t.key + '">' +
+                '<span class="ico"><span class="ic ic-' + t.icon + '" aria-hidden="true"></span></span><b>' + esc(t.name) + '</b><span class="d">' + esc(t.d) + '</span>' +
+                '<span class="meta"><span class="apt-pill">' + count(t) + ' questions</span><span class="apt-pill">' + t.minutes + ' min</span></span>' +
+                (t.tag ? '<span class="tag apt-pill acc">' + esc(t.tag) + '</span>' : '') + '</button>';
+        }).join('');
     }
-    function levelLabel(l) { return LEVEL_LABEL[l] || 'Intermediate'; }
-    /** Put a past or resumed setup back into the form. */
-    function applySetup(st) {
-        setup.track = trackOf(st.track).key; setup.level = st.level || 'mid'; setup.length = st.length || 'standard';
-        setup.role = st.role || ''; setup.focus = st.focus || '';
-        if (st.topics && st.topics.length && picked[setup.track]) picked[setup.track] = st.topics.slice();
-        $('ait-role').value = setup.role; $('ait-focus').value = setup.focus;
-        setTrack(setup.track); pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); refresh();
+    function renderAbout() {
+        var t = testOf(choice.test);
+        $('apt-tests').querySelectorAll('[role="radio"]').forEach(function (b) { var on = b.dataset.v === t.key; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        $('apt-about-h').textContent = t.name;
+        $('apt-about-d').textContent = t.d;
+        $('apt-f-q').textContent = count(t);
+        $('apt-f-t').textContent = choice.mode === 'practice' ? 'Untimed' : t.minutes + ' min';
+        $('apt-f-s').textContent = t.secs.length;
+        $('apt-secs').innerHTML = t.secs.map(function (s) { return '<li>' + esc(s[0]) + '<span>' + s[1] + ' questions</span></li>'; }).join('');
+        $('apt-mode').querySelectorAll('[role="radio"]').forEach(function (b) { var on = b.dataset.v === choice.mode; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        $('apt-mode-hint').textContent = choice.mode === 'practice'
+            ? 'No clock. Check each answer as you go and read the working. Practice results are not saved or ranked.'
+            : 'One clock for the whole test. Your result is saved and ranked against everyone who has taken this test.';
+        $('apt-begin').textContent = choice.mode === 'practice' ? 'Begin practice' : 'Begin test';
+        $('apt-pick-error').hidden = true;
     }
-    function band(p) {
+    function bandOf(p) {
         if (p >= 85) return { key: 'expert', label: 'Outstanding' };
         if (p >= 70) return { key: 'strong', label: 'Strong' };
         if (p >= 55) return { key: 'proficient', label: 'Proficient' };
         if (p >= 40) return { key: 'developing', label: 'Developing' };
         return { key: 'foundation', label: 'Needs development' };
     }
-
-    /* ---------------------------------------------------------- generating */
-    var stepTimer = null, pulse = null;
-    function waitView(kind) {
-        var grading = kind === 'grade', tr = trackOf((T && T.setup && T.setup.track) || setup.track), codeOnly = tr.role === 'none';
-        $('ait-wait-title').textContent = grading ? 'Marking your assessment' : 'Building your assessment';
-        $('ait-wait-sub').textContent = grading
-            ? (tr.writing ? 'Scoring every section and reading your written answer.' : 'Scoring every topic.')
-            : codeOnly ? 'Making fresh questions and computing every answer.' : 'Writing questions' + (setup.role ? ' for ' + setup.role : '') + '. This takes about 10 to 20 seconds.';
-        var steps = grading
-            ? (tr.writing ? ['Scoring the multiple-choice sections', 'Marking the written task', 'Writing your report'] : ['Scoring every topic', 'Writing your report'])
-            : planView(setup).map(function (p) { return p.name; }).concat(tr.writing ? ['Written task'] : []).slice(0, 8);
-        $('ait-steps').innerHTML = steps.map(function (s) { return '<li><span class="st" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
-        $('ait-wait-error').hidden = true; $('ait-wait-actions').hidden = true; $('ait-wait-retry').textContent = 'Try again';
-        show('v-wait');
-        var lis = $('ait-steps').querySelectorAll('li'), i = 0;
-        lis[0].classList.add('run');
-        var F = fx();
-        if (F) {
-            F.animate(lis, { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0px)'] }, { duration: 0.3, delay: F.stagger(0.05) });
-            if (pulse) pulse.stop();
-            pulse = F.animate($('ait-orb'), { transform: ['scale(1)', 'scale(1.06)', 'scale(1)'] }, { duration: 1.6, repeat: Infinity, ease: 'easeInOut' });
-        }
-        clearInterval(stepTimer);
-        stepTimer = setInterval(function () {
-            if (i >= lis.length - 1) return;
-            lis[i].classList.remove('run'); lis[i].classList.add('ok');
-            i++; lis[i].classList.add('run');
-        }, grading ? 1400 : codeOnly ? 160 : 2300);
-    }
-    function waitDone() {
-        clearInterval(stepTimer);
-        if (pulse) { pulse.stop(); pulse = null; }
-        $('ait-steps').querySelectorAll('li').forEach(function (li) { li.classList.remove('run'); li.classList.add('ok'); });
-    }
-    function waitFail(msg, retry) {
-        clearInterval(stepTimer);
-        if (pulse) { pulse.stop(); pulse = null; }
-        $('ait-steps').querySelectorAll('li.run').forEach(function (li) { li.classList.remove('run'); });
-        $('ait-wait-error').textContent = msg; $('ait-wait-error').hidden = false;
-        $('ait-wait-actions').hidden = false;
-        $('ait-wait-retry').onclick = retry;
-    }
-
-    async function generate() {
-        var tr = trackOf(setup.track);
-        setup.role = tr.role === 'none' ? '' : $('ait-role').value.trim();
-        setup.focus = tr.role === 'none' || setup.track === 'verbal' ? '' : $('ait-focus').value.trim();
-        setup.topics = tr.role === 'none' ? picked[setup.track].slice() : [];
-        if (tr.role === 'required' && !setup.role) {
-            $('ait-setup-error').textContent = 'Enter the role you want to be assessed for, or pick one below the field.';
-            $('ait-setup-error').hidden = false; $('ait-role').focus(); return;
-        }
-        if (tr.role === 'none' && !setup.topics.length) {
-            $('ait-setup-error').textContent = 'Pick at least one topic.';
-            $('ait-setup-error').hidden = false; $('ait-topics').querySelector('button').focus(); return;
-        }
-        waitView('make');
+    async function loadHistory() {
+        var host = $('apt-history');
         try {
-            var t = await api({ mode: 'assessment', track: setup.track, topics: setup.topics, role: setup.role, focus: setup.focus, level: setup.level, length: setup.length });
-            waitDone();
-            await new Promise(function (r) { setTimeout(r, 450); });
-            T = { token: t.token, setup: t.setup, sections: t.sections, questions: t.questions, writing: t.writing,
-                  choices: t.questions.map(function () { return null; }), flags: [], at: 0, answer: '',
-                  startedAt: Date.now(), deadline: Date.now() + t.setup.minutes * 60000, away: 0 };
+            var s = await session();
+            if (!s) { host.innerHTML = '<p class="apt-empty">Sign in to see your results.</p>'; return; }
+            var r = await sb.from('quiz_results').select('ai_topic, accuracy, score, total, created_at, details').eq('user_id', s.user.id).eq('category', 'ai-assessment').order('created_at', { ascending: false }).limit(10);
+            if (r.error) throw r.error;
+            if (!r.data || !r.data.length) { host.innerHTML = '<p class="apt-empty">No results yet. Your exam results will appear here.</p>'; return; }
+            host.innerHTML = '<table class="apt-table"><thead><tr><th>Test</th><th>Score</th><th>Rank</th><th>Taken</th><th>Result</th></tr></thead><tbody>' + r.data.map(function (x) {
+                var b = bandOf(x.accuracy || 0), d = x.details || {};
+                return '<tr><td><b>' + esc(x.ai_topic || 'Assessment') + '</b></td><td>' + (x.score || 0) + '/' + (x.total || 0) + ' · ' + (x.accuracy || 0) + '%</td>' +
+                    '<td>' + (d.percentile != null ? 'Top ' + Math.max(1, 100 - d.percentile) + '%' : '—') + '</td>' +
+                    '<td>' + esc(new Date(x.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) + '</td>' +
+                    '<td><span class="apt-band ' + b.key + '">' + esc(b.label) + '</span></td></tr>';
+            }).join('') + '</tbody></table>';
+        } catch (e) {
+            host.innerHTML = '<p class="apt-empty">Results could not be loaded.</p>';
+        }
+    }
+
+    /* ------------------------------------------------------------- starting */
+    function waiting(title, sub) {
+        $('apt-wait-title').textContent = title; $('apt-wait-sub').textContent = sub;
+        $('apt-wait-error').hidden = true; $('apt-wait-actions').hidden = true; $('apt-spin').hidden = false;
+        show('v-wait');
+    }
+    function waitFail(msg, retry, back) {
+        $('apt-spin').hidden = true;
+        $('apt-wait-error').textContent = msg; $('apt-wait-error').hidden = false;
+        $('apt-wait-actions').hidden = false;
+        $('apt-wait-retry').onclick = retry;
+        $('apt-wait-back').onclick = back || function () { show('v-pick'); };
+    }
+    async function begin() {
+        var t = testOf(choice.test);
+        waiting('Preparing your test', t.name + ' · ' + count(t) + ' questions');
+        try {
+            var r = await api({ mode: 'assessment', test: choice.test, run: choice.mode });
+            T = { token: r.token, setup: r.setup, sections: r.sections, questions: r.questions,
+                  choices: r.questions.map(function () { return null; }), checked: r.questions.map(function () { return null; }), flags: [], at: 0,
+                  startedAt: Date.now(), deadline: r.setup.minutes ? Date.now() + r.setup.minutes * 60000 : 0, away: 0 };
             save();
             startTest();
         } catch (e) {
-            waitFail(e.message, generate);
+            waitFail(e.message, begin);
         }
     }
 
-    /* ---------------------------------------------------------------- test */
+    /* ------------------------------------------------------------- the test */
+    var practice = function () { return T && T.setup.mode === 'practice'; };
     function secName(key) { var s = T.sections.filter(function (x) { return x.key === key; })[0]; return s ? s.name : ''; }
     function answered() { return T.choices.filter(function (c) { return c !== null; }).length; }
     function startTest() {
-        $('ait-bar-role').textContent = (T.setup.title || titleOf(T.setup)) + ' · ' + T.setup.levelLabel;
-        $('ait-go-write').hidden = !T.writing;
-        if (T.writing) {
-            $('ait-w-title').textContent = T.writing.title;
-            $('ait-w-scenario').textContent = T.writing.scenario;
-            $('ait-w-ask').textContent = T.writing.ask;
-            $('ait-answer').value = T.answer || '';
-            wordCount();
-        }
+        $('apt-bar-title').textContent = T.setup.name + (practice() ? ' · Practice' : '');
+        $('apt-timer').hidden = practice();
+        $('apt-legend').innerHTML = practice()
+            ? '<span><i style="background:#dcfce7"></i>Right</span><span><i style="background:#fee2e2"></i>Wrong</span><span><i style="background:var(--g-accent-soft)"></i>Answered</span><span><i style="box-shadow:inset 0 0 0 2px var(--acc)"></i>Current</span>'
+            : '<span><i style="background:var(--g-accent-soft)"></i>Answered</span><span><i style="background:#f59e0b"></i>Flagged</span><span><i style="box-shadow:inset 0 0 0 2px var(--acc)"></i>Current</span>';
+        $('apt-submit').innerHTML = '<span class="ic ic-check" aria-hidden="true"></span>' + (practice() ? 'Finish practice' : 'Submit test');
         show('v-test');
-        renderQ(T.at === 'write' ? 0 : T.at, 0);
-        if (T.at === 'write') openWriting();
+        renderQ(T.at, 0);
         clearInterval(timer);
-        timer = setInterval(tick, 1000); tick();
+        if (!practice()) { timer = setInterval(tick, 1000); tick(); }
     }
     function tick() {
-        if (!T) return;
+        if (!T || !T.deadline) return;
         var left = Math.max(0, T.deadline - Date.now());
         var m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-        $('ait-time').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-        $('ait-timer').classList.toggle('low', left < 120000);
+        $('apt-time').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+        $('apt-timer').classList.toggle('low', left < 60000);
         if (left <= 0) { clearInterval(timer); submit(true); }
     }
     function renderNav() {
         var html = '', n = 0;
         T.sections.forEach(function (s) {
-            html += '<h3>' + esc(s.name) + '</h3><div class="ait-grid">';
+            html += '<h3>' + esc(s.name) + '</h3><div class="apt-grid">';
             for (var i = 0; i < s.count; i++, n++) {
-                var cls = 'ait-dot' + (T.choices[n] !== null ? ' done' : '') + (T.flags.indexOf(n) >= 0 ? ' flag' : '') + (n === T.at ? ' cur' : '');
-                html += '<button type="button" class="' + cls + '" data-q="' + n + '" aria-label="Question ' + (n + 1) + (T.choices[n] !== null ? ', answered' : '') + (T.flags.indexOf(n) >= 0 ? ', flagged' : '') + '"' + (n === T.at ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
+                var c = T.checked[n], st = c ? (c.right ? ' ok' : ' no') : (T.choices[n] !== null ? ' done' : '');
+                var cls = 'apt-dot' + st + (T.flags.indexOf(n) >= 0 ? ' flag' : '') + (n === T.at ? ' cur' : '');
+                html += '<button type="button" class="' + cls + '" data-q="' + n + '" aria-label="Question ' + (n + 1) + (T.choices[n] !== null ? ', answered' : ', not answered') + (T.flags.indexOf(n) >= 0 ? ', flagged' : '') + '"' + (n === T.at ? ' aria-current="step"' : '') + '>' + (n + 1) + '</button>';
             }
             html += '</div>';
         });
-        $('ait-navgrid').innerHTML = html;
-        $('ait-bar-count').textContent = answered() + ' / ' + T.questions.length + ' answered';
-        $('ait-bar-prog').style.transform = 'scaleX(' + (answered() / T.questions.length) + ')';
+        $('apt-navgrid').innerHTML = html;
+        $('apt-bar-count').textContent = answered() + ' / ' + T.questions.length + ' answered';
+        $('apt-bar-prog').style.transform = 'scaleX(' + (answered() / T.questions.length) + ')';
     }
     function renderQ(i, dir) {
         T.at = i; save();
-        $('ait-q').hidden = false; $('ait-write').hidden = true;
-        var q = T.questions[i];
-        $('ait-q-sec').textContent = secName(q.section);
-        $('ait-q-skill').textContent = q.skill || ''; $('ait-q-skill').hidden = !q.skill || q.skill === secName(q.section);
-        $('ait-q-num').textContent = 'Question ' + (i + 1) + ' of ' + T.questions.length;
-        $('ait-q-text').textContent = q.q;
-        $('ait-q-data').innerHTML = q.data ? tableHtml(q.data) : '';
-        $('ait-opts').innerHTML = q.options.map(function (o, k) {
+        var q = T.questions[i], figs = !!(q.fig && q.fig.opts);
+        $('apt-q-sec').textContent = secName(q.section);
+        $('apt-q-skill').textContent = q.skill || ''; $('apt-q-skill').hidden = !q.skill || q.skill === secName(q.section);
+        $('apt-q-num').textContent = 'Question ' + (i + 1) + ' of ' + T.questions.length;
+        $('apt-q-text').innerHTML = qHtml(q.q);
+        $('apt-q-extra').innerHTML = (q.data ? tableHtml(q.data) : '') + seqHtml(q.fig);
+        var c = T.checked[i];
+        $('apt-opts').className = 'apt-opts' + (figs ? ' figs' : '');
+        $('apt-opts').innerHTML = q.options.map(function (o, k) {
             var on = T.choices[i] === k;
-            return '<button type="button" class="ait-opt" role="radio" aria-checked="' + on + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"><span class="k">' + 'ABCD'[k] + '</span><span>' + esc(o) + '</span></button>';
+            var mark = c ? (k === c.correct ? ' is-right' : (on ? ' is-wrong' : '')) : '';
+            return '<button type="button" class="apt-opt' + mark + '" role="radio" aria-checked="' + on + '" aria-label="' + esc(figs ? o : 'ABCD'[k] + ': ' + o) + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"' + (c ? ' disabled' : '') + '>' +
+                '<span class="k">' + 'ABCD'[k] + '</span>' + (figs ? figSvg(q.fig.opts[k]) : '<span>' + esc(o) + '</span>') + '</button>';
         }).join('');
-        $('ait-prev').disabled = i === 0;
+        var fb = $('apt-feedback');
+        if (c) { fb.hidden = false; fb.className = 'apt-feedback ' + (c.right ? 'ok' : 'no'); fb.innerHTML = '<b>' + (c.right ? 'Correct.' : 'Not quite: the answer is ' + 'ABCD'[c.correct] + '.') + '</b> ' + esc(c.ex); }
+        else fb.hidden = true;
+        $('apt-check').hidden = !practice() || !!c;
+        $('apt-check').disabled = T.choices[i] === null;
+        $('apt-prev').disabled = i === 0;
         var last = i === T.questions.length - 1;
-        $('ait-next').innerHTML = last ? (T.writing ? 'Written task<span class="ic ic-arrow" aria-hidden="true"></span>' : '<span class="ic ic-check" aria-hidden="true"></span>Submit') : 'Next<span class="ic ic-arrow" aria-hidden="true"></span>';
-        $('ait-flag').setAttribute('aria-pressed', String(T.flags.indexOf(i) >= 0));
+        $('apt-next').innerHTML = last ? '<span class="ic ic-check" aria-hidden="true"></span>' + (practice() ? 'Finish' : 'Submit') : 'Next<span class="ic ic-arrow" aria-hidden="true"></span>';
+        $('apt-flag').setAttribute('aria-pressed', String(T.flags.indexOf(i) >= 0));
         renderNav();
         var F = fx();
         if (F && dir) {
-            var body = $('ait-q-body');
-            F.animate(body, { opacity: [0, 1], transform: ['translateX(' + (dir > 0 ? 24 : -24) + 'px)', 'translateX(0px)'] }, { duration: 0.28, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
-            F.animate($('ait-opts').children, { opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0px)'] }, { duration: 0.24, delay: F.stagger(0.035, { startDelay: 0.06 }) });
+            var body = $('apt-q-body');
+            F.animate(body, { opacity: [0, 1], transform: ['translateX(' + (dir > 0 ? 16 : -16) + 'px)', 'translateX(0px)'] }, { duration: 0.22, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
         }
     }
-    function tableHtml(d) {
-        return '<p class="ait-data-cap">' + esc(d.caption) + '</p><table class="ait-data" aria-label="' + esc(d.caption) + '"><thead><tr>' + d.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            d.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
-    }
     function choose(k) {
-        var i = T.at;
+        var i = T.at, q = T.questions[i];
+        if (T.checked[i] || k >= q.options.length) return;
         T.choices[i] = k; save();
-        $('ait-opts').querySelectorAll('.ait-opt').forEach(function (b) { var on = Number(b.dataset.k) === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-        var F = fx(), sel = $('ait-opts').querySelector('[aria-checked="true"] .k');
-        if (F && sel) F.animate(sel, { transform: ['scale(0.8)', 'scale(1)'] }, { type: 'spring', stiffness: 600, damping: 18 });
+        $('apt-opts').querySelectorAll('.apt-opt').forEach(function (b) { var on = Number(b.dataset.k) === k; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+        $('apt-check').disabled = false;
         renderNav();
+    }
+    async function checkNow() {
+        var i = T.at;
+        if (T.choices[i] === null || T.checked[i]) return;
+        $('apt-check').disabled = true;
+        try {
+            T.checked[i] = await api({ mode: 'check', token: T.token, index: i, pick: T.choices[i] });
+            save(); renderQ(i, 0);
+        } catch (e) {
+            $('apt-check').disabled = false;
+            if (window.wsToast) window.wsToast(e.message, 'err');
+        }
     }
     function go(delta) {
-        if (T.at === 'write') return;
         var n = T.at + delta;
         if (n < 0) return;
-        if (n >= T.questions.length) { if (T.writing) openWriting(); else submit(false); return; }
+        if (n >= T.questions.length) { submit(false); return; }
         renderQ(n, delta);
-    }
-    function openWriting() {
-        T.at = 'write'; save();
-        $('ait-q').hidden = true; $('ait-write').hidden = false;
-        renderNav();
-        var F = fx();
-        if (F) F.animate($('ait-write'), { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] }, { duration: 0.3, ease: F.ease }).finished.then(function () { $('ait-write').style.transform = ''; });
-        $('ait-answer').focus({ preventScroll: true });
-    }
-    function words(s) { return String(s || '').trim().split(/\s+/).filter(Boolean).length; }
-    function wordCount() {
-        var n = words($('ait-answer').value);
-        $('ait-wc').textContent = n + (n === 1 ? ' word' : ' words');
-        $('ait-wc').className = n >= 120 && n <= 250 ? 'good' : '';
     }
 
     async function submit(auto) {
         if (!T || T.submitting) return;
         var missing = T.questions.length - answered();
-        var noWriting = T.writing && words($('ait-answer').value) < 20;
         if (!auto) {
-            var msg = [];
-            if (missing) msg.push(missing + (missing === 1 ? ' question is' : ' questions are') + ' unanswered.');
-            if (noWriting) msg.push('Your written answer is very short or empty.');
             var ok = await window.wsDialog.confirm({
-                icon: '✓', title: 'Submit your assessment?',
-                message: (msg.length ? msg.join(' ') + ' ' : '') + 'You cannot change your answers after submitting.',
-                okText: 'Submit', cancelText: 'Keep working'
+                icon: '✓', title: practice() ? 'Finish practice?' : 'Submit your test?',
+                message: (missing ? missing + (missing === 1 ? ' question is' : ' questions are') + ' unanswered. ' : '') + (practice() ? 'You will see your score and the working for every question.' : 'You cannot change your answers after submitting.'),
+                okText: practice() ? 'Finish' : 'Submit', cancelText: 'Keep going'
             });
             if (!ok) return;
         }
         T.submitting = true;
-        T.answer = $('ait-answer').value;
         clearInterval(timer);
         var timeSec = Math.round((Date.now() - T.startedAt) / 1000);
-        waitView('grade');
+        waiting('Marking your test', 'Scoring every section' + (practice() ? '.' : ' and ranking your result.'));
         try {
-            var r = await api({ mode: 'grade', token: T.token, choices: T.choices, answer: T.answer, time_sec: timeSec, away: T.away || 0, auto: !!auto });
-            waitDone();
-            await new Promise(function (res) { setTimeout(res, 400); });
-            var result = { r: r, questions: T.questions, choices: T.choices, answer: T.answer, timeSec: timeSec, away: T.away, auto: !!auto };
+            var r = await api({ mode: 'grade', token: T.token, choices: T.choices, time_sec: timeSec, away: T.away || 0, auto: !!auto });
+            var result = { r: r, questions: T.questions, choices: T.choices, timeSec: timeSec, away: T.away, auto: !!auto };
             T = null; save();
             report(result);
         } catch (e) {
             if (e.status === 409 || e.status === 410 || e.status === 403 || e.status === 400) {
-                // Already graded, expired or not this person's: nothing to retry.
                 T = null; save();
-                waitFail(e.message, function () { show('v-setup'); loadHistory(); });
-                $('ait-wait-retry').textContent = 'Back to start';
-                $('ait-wait-back').onclick = function () { show('v-setup'); loadHistory(); };
+                waitFail(e.message, function () { show('v-pick'); loadHistory(); });
+                $('apt-wait-retry').textContent = 'Back to tests';
                 return;
             }
             T.submitting = false;
-            waitFail(e.message + ' Your answers are kept.', function () { submit(true); });
-            $('ait-wait-back').onclick = function () { startTest(); };
+            waitFail(e.message + ' Your answers are kept.', function () { submit(true); }, function () { startTest(); });
         }
     }
-    /* -------------------------------------------------------------- report */
-    function list(items, cls) { return items && items.length ? '<ul class="ait-list ' + cls + '">' + items.map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '<p class="ait-empty">Not available.</p>'; }
+
+    /* -------------------------------------------------------------- results */
+    function list(items, cls, none) { return items && items.length ? '<ul class="apt-list ' + cls + '">' + items.map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '<p class="apt-empty" style="padding:0">' + esc(none || 'Nothing to add.') + '</p>'; }
     function fmtTime(s) { var m = Math.floor(s / 60); return m + 'm ' + (s % 60) + 's'; }
+    function bars(items) {
+        return items.map(function (s) {
+            var c = s.pct >= 70 ? 'hi' : s.pct >= 45 ? 'mid' : 'lo';
+            return '<div class="apt-secbar"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.right + '/' + s.total + ' · ' + s.pct + '%</span></div><div class="apt-track"><i class="' + c + '" style="--p:' + (s.pct / 100) + '"></i></div></div>';
+        }).join('');
+    }
     function report(res) {
-        var r = res.r, rep = r.report, w = r.writing;
-        var C = 2 * Math.PI * 88;
+        var r = res.r, rep = r.report, C = 2 * Math.PI * 78;
+        var rank = r.rank;
         var html =
-            '<div class="ait-card ait-score">' +
-                '<div class="ait-ring" role="img" aria-label="Overall score ' + r.overall + ' percent"><svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="14"/>' +
-                    '<circle class="val" id="ait-ring-val" cx="100" cy="100" r="88" fill="none" stroke-width="14" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - r.overall / 100)) + '"/></svg>' +
-                    '<div class="mid"><div><b id="ait-ring-n">' + r.overall + '</b><span>overall %</span></div></div></div>' +
+            '<div class="apt-card apt-score">' +
+                '<div class="apt-ring" role="img" aria-label="Score ' + r.pct + ' percent"><svg viewBox="0 0 180 180"><circle class="track" cx="90" cy="90" r="78" fill="none" stroke-width="12"/>' +
+                    '<circle class="val" id="apt-ring-val" cx="90" cy="90" r="78" fill="none" stroke-width="12" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - r.pct / 100)) + '"/></svg>' +
+                    '<div class="mid"><div><b id="apt-ring-n">' + r.pct + '</b><span>percent</span></div></div></div>' +
                 '<div>' +
-                    '<span class="ait-band ' + r.band.key + '">' + esc(r.band.label) + '</span>' +
-                    '<h1 id="ait-r-head">' + esc(rep && rep.headline ? rep.headline : 'Your assessment results') + '</h1>' +
-                    '<p class="meta">' + esc(titleOf(r.setup)) + ' · ' + esc(levelLabel(r.setup.level)) + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + (res.auto ? ' · submitted when time ran out' : '') + (r.saved === false ? ' · <span style="color:var(--ws-accent-text)">not saved to your history</span>' : '') + '</p>' +
-                    '<div class="ait-stats">' +
-                        '<div class="ait-stat"><span>Questions</span><b>' + r.right + '/' + r.total + '</b></div>' +
-                        '<div class="ait-stat"><span>Written</span><b>' + (w ? w.score + '/10' : '—') + '</b></div>' +
-                        '<div class="ait-stat"><span>Time</span><b>' + fmtTime(res.timeSec) + '</b></div>' +
-                        '<div class="ait-stat"><span>Tab switches</span><b>' + (res.away || 0) + '</b></div>' +
+                    '<span class="apt-band ' + r.band.key + '">' + esc(r.band.label) + '</span>' +
+                    '<h1 id="apt-r-head">' + esc(rep.headline) + '</h1>' +
+                    '<p class="meta">' + esc(r.setup.name) + (r.practice ? ' · Practice' : '') + ' · ' + esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) +
+                        (res.auto ? ' · submitted when time ran out' : '') + (!r.practice && r.saved === false ? ' · <span style="color:var(--ws-accent-text)">not saved to your history</span>' : '') + '</p>' +
+                    '<div class="apt-stats">' +
+                        '<div class="apt-stat"><span>Correct</span><b>' + r.right + '/' + r.total + '</b></div>' +
+                        '<div class="apt-stat"><span>Answered</span><b>' + r.answered + '/' + r.total + '</b></div>' +
+                        '<div class="apt-stat"><span>Time</span><b>' + fmtTime(res.timeSec) + '</b></div>' +
+                        '<div class="apt-stat"><span>Tab switches</span><b>' + (res.away || 0) + '</b></div>' +
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<div class="ait-cols">' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-chart" aria-hidden="true"></span>' + (trackOf(r.setup.track).role === 'none' ? 'Topic breakdown' : 'Section breakdown') + '</h2>' +
-                    r.sections.map(function (s) {
-                        var c = s.pct >= 70 ? 'hi' : s.pct >= 45 ? 'mid' : 'lo';
-                        return '<div class="ait-secbar"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.right + '/' + s.total + ' · ' + s.pct + '%</span></div><div class="ait-track"><i class="' + c + '" style="--p:' + (s.pct / 100) + '"></i></div></div>';
-                    }).join('') +
-                '</section>' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-sparkle" aria-hidden="true"></span>' + (r.reportSource === 'scores' ? 'Summary' : 'AI summary') + '</h2>' +
-                    (rep ? '<p class="ait-summary">' + esc(rep.summary) + '</p>' : '<p class="ait-empty">The AI report could not be written this time. Your scores above are final.</p>') +
-                '</section>' +
+            (r.practice ? '' : '<div class="apt-card apt-rank">' + (rank
+                ? '<div class="big">Top ' + Math.max(1, 100 - rank.percentile) + '%</div><div><p>You scored better than <b>' + rank.percentile + '%</b> of the ' + rank.takers + ' other ' + (rank.takers === 1 ? 'attempt' : 'attempts') + ' at this test.</p><div class="scale" aria-hidden="true"><i style="left:' + rank.percentile + '%"></i></div></div>'
+                : '<div class="big">1st</div><div><p>You are the first to take this test here: your score sets the benchmark. As colleagues take it, your rank will appear in your results.</p></div>') + '</div>') +
+            '<div class="apt-cols">' +
+                '<section class="apt-card apt-panel"><h2>Sections</h2>' + bars(r.sections) + '</section>' +
+                '<section class="apt-card apt-panel"><h2>Summary</h2><p class="apt-summary">' + esc(rep.summary) + '</p></section>' +
             '</div>' +
-            (rep ? '<div class="ait-cols">' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-check" aria-hidden="true"></span>Strengths</h2>' + list(rep.strengths, 'good') +
-                    '<div class="ait-subh">Focus areas</div>' + list(rep.focus, 'focus') + '</section>' +
-                '<section class="ait-card ait-panel"><h2><span class="ic ic-calendar" aria-hidden="true"></span>Your 30-day plan</h2>' + list(rep.plan, 'plan') + '</section>' +
-            '</div>' : '') +
-            (r.task ? '<section class="ait-card ait-panel" style="margin-top:16px"><h2><span class="ic ic-pen" aria-hidden="true"></span>Written task · ' + esc(r.task.title) + '</h2>' +
-                (w ? '<div class="ait-wscore"><b>' + w.score + '</b><span>/ 10</span></div><p class="ait-summary" style="margin-top:8px">' + esc(w.feedback) + '</p>' +
-                    '<div class="ait-cols" style="margin-top:4px"><div><div class="ait-subh">What worked</div>' + list(w.strengths, 'good') + '</div><div><div class="ait-subh">To improve</div>' + list(w.improvements, 'focus') + '</div></div>'
-                   : '<p class="ait-empty">Your written answer could not be marked this time, so it is not counted in your score.</p>') +
-                '<div class="ait-subh">The rubric</div>' + list(r.task.rubric, 'plan') +
-            '</section>' : '') +
-            '<section class="ait-card ait-review" aria-labelledby="ait-rev-h"><h2 id="ait-rev-h">Answer review <button type="button" class="ait-btn ghost" id="ait-rev-all" style="min-height:34px">Expand all</button></h2>' +
+            '<div class="apt-cols">' +
+                '<section class="apt-card apt-panel"><h2>By topic</h2>' + bars(r.topics.slice().sort(function (a, b) { return a.pct - b.pct; })) + '</section>' +
+                '<section class="apt-card apt-panel"><h2>Strengths</h2>' + list(rep.strengths, 'good') +
+                    '<div class="apt-subh">Focus areas</div>' + list(rep.focus, 'focus', 'No weak topics this time.') +
+                    '<div class="apt-subh">What to practise</div>' + list(rep.plan, 'plan') + '</section>' +
+            '</div>' +
+            '<section class="apt-card apt-review" aria-labelledby="apt-rev-h"><h2 id="apt-rev-h">Answer review <button type="button" class="apt-btn ghost" id="apt-rev-all" style="min-height:32px">Expand all</button></h2>' +
                 res.questions.map(function (q, i) {
-                    var v = r.review[i] || {}, pick = res.choices[i];
-                    return '<div class="ait-rq"><button type="button" aria-expanded="false"><span class="mark ' + (v.right ? 'y' : 'n') + '" aria-label="' + (v.right ? 'Correct' : 'Incorrect') + '">' + (v.right ? '✓' : '✕') + '</span><span>' + (i + 1) + '. ' + esc(q.q) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
-                        '<div class="body" hidden>' + (q.data ? tableHtml(q.data) : '') + '<div class="ans">' +
-                            (pick === null ? '<div class="wrong">You did not answer.</div>' : '<div class="' + (v.right ? 'right' : 'wrong') + '"><b>Your answer:</b> ' + esc(q.options[pick]) + '</div>') +
-                            (v.right ? '' : '<div class="right"><b>Correct answer:</b> ' + esc(q.options[v.correct]) + '</div>') +
+                    var v = r.review[i] || {}, pick = res.choices[i], figs = !!(q.fig && q.fig.opts);
+                    var label = function (k) { return 'ABCD'[k] + (figs ? '' : ': ' + esc(q.options[k])); };
+                    var mk = pick === null ? 's' : v.right ? 'y' : 'n';
+                    return '<div class="apt-rq"><button type="button" aria-expanded="false"><span class="mark ' + mk + '" aria-label="' + (pick === null ? 'Not answered' : v.right ? 'Correct' : 'Incorrect') + '">' + (pick === null ? '–' : v.right ? '✓' : '✕') + '</span><span class="t">' + (i + 1) + '. ' + esc((/Statement: ([\s\S]*)$/.exec(q.q) || [0, q.q.split('\n')[0]])[1]) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
+                        '<div class="body" hidden><p class="qfull">' + qHtml(q.q) + '</p>' + (q.data ? tableHtml(q.data) : '') + seqHtml(q.fig) +
+                        (figs ? '<div class="apt-opts figs" aria-hidden="true">' + q.fig.opts.map(function (f, k) { return '<div class="apt-opt' + (k === v.correct ? ' is-right' : k === pick ? ' is-wrong' : '') + '"><span class="k">' + 'ABCD'[k] + '</span>' + figSvg(f) + '</div>'; }).join('') + '</div>' : '') +
+                        '<div class="ans">' +
+                            (pick === null ? '<div class="wrong">You did not answer.</div>' : '<div class="' + (v.right ? 'right' : 'wrong') + '"><b>Your answer:</b> ' + label(pick) + '</div>') +
+                            (v.right ? '' : '<div class="right"><b>Correct answer:</b> ' + label(v.correct) + '</div>') +
                         '</div>' + esc(v.ex || '') + '</div></div>';
                 }).join('') +
             '</section>' +
-            '<div class="ait-actions">' +
-                '<button type="button" class="ait-btn primary" id="ait-again"><span class="ic ic-refresh" aria-hidden="true"></span>Retake: ' + esc(titleOf(r.setup)) + '</button>' +
-                '<button type="button" class="ait-btn" id="ait-new"><span class="ic ic-sparkle" aria-hidden="true"></span>New assessment</button>' +
-                '<button type="button" class="ait-btn" id="ait-print"><span class="ic ic-download" aria-hidden="true"></span>Save as PDF</button>' +
+            '<div class="apt-actions">' +
+                '<button type="button" class="apt-btn primary" id="apt-again"><span class="ic ic-refresh" aria-hidden="true"></span>Take another ' + esc(r.setup.name.toLowerCase()) + '</button>' +
+                '<button type="button" class="apt-btn" id="apt-other">Choose another test</button>' +
+                '<button type="button" class="apt-btn" id="apt-print"><span class="ic ic-download" aria-hidden="true"></span>Save as PDF</button>' +
             '</div>';
         var host = $('v-report');
         host.innerHTML = html;
         show('v-report');
-
         var F = fx();
         if (F) {
-            var ring = $('ait-ring-val'), n = $('ait-ring-n');
-            F.animate(ring, { strokeDashoffset: [C, C * (1 - r.overall / 100)] }, { duration: 1.2, ease: F.ease, delay: 0.15 });
-            F.animate(0, r.overall, { duration: 1.2, ease: F.ease, delay: 0.15, onUpdate: function (v) { n.textContent = Math.round(v); } });
-            var bars = host.querySelectorAll('.ait-track i');
-            bars.forEach(function (b, i) { F.animate(b, { transform: ['scaleX(0)', 'scaleX(' + b.style.getPropertyValue('--p') + ')'] }, { duration: 0.8, ease: F.ease, delay: 0.3 + i * 0.08 }); });
-            F.animate(host.querySelectorAll('.ait-card'), { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0px)'] }, { duration: 0.45, ease: F.ease, delay: F.stagger(0.06) });
+            var ring = $('apt-ring-val'), n = $('apt-ring-n');
+            F.animate(ring, { strokeDashoffset: [C, C * (1 - r.pct / 100)] }, { duration: 1, ease: F.ease, delay: 0.1 });
+            F.animate(0, r.pct, { duration: 1, ease: F.ease, delay: 0.1, onUpdate: function (x) { n.textContent = Math.round(x); } });
+            host.querySelectorAll('.apt-track i').forEach(function (b, i) { F.animate(b, { transform: ['scaleX(0)', 'scaleX(' + b.style.getPropertyValue('--p') + ')'] }, { duration: 0.7, ease: F.ease, delay: 0.2 + i * 0.04 }); });
         }
-
-        host.addEventListener('click', function (e) {
-            var b = e.target.closest('.ait-rq > button');
-            if (b) toggleRq(b.parentElement);
-        });
-        $('ait-rev-all').onclick = function () {
-            var open = this.textContent === 'Expand all';
-            host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, open); });
-            this.textContent = open ? 'Collapse all' : 'Expand all';
-        };
-        $('ait-again').onclick = function () { applySetup(r.setup); generate(); };
-        $('ait-new').onclick = function () { show('v-setup'); loadHistory(); };
-        $('ait-print').onclick = function () { host.querySelectorAll('.ait-rq').forEach(function (rq) { toggleRq(rq, true); }); window.print(); };
+        host.onclick = function (e) { var b = e.target.closest('.apt-rq > button'); if (b) toggleRq(b.parentElement); };
+        $('apt-rev-all').onclick = function () { var open = this.textContent === 'Expand all'; host.querySelectorAll('.apt-rq').forEach(function (rq) { toggleRq(rq, open); }); this.textContent = open ? 'Collapse all' : 'Expand all'; };
+        $('apt-again').onclick = function () { choice.test = r.setup.test; choice.mode = r.setup.mode; begin(); };
+        $('apt-other').onclick = function () { renderAbout(); show('v-pick'); loadHistory(); };
+        $('apt-print').onclick = function () { host.querySelectorAll('.apt-rq').forEach(function (rq) { toggleRq(rq, true); }); window.print(); };
     }
     function toggleRq(rq, force) {
         var body = rq.querySelector('.body'), btn = rq.querySelector('button');
         var open = typeof force === 'boolean' ? force : body.hidden;
-        if (open === !body.hidden) return;
-        rq.classList.toggle('open', open);
-        btn.setAttribute('aria-expanded', String(open));
-        body.hidden = !open;
-        var F = fx();
-        if (F && open) F.animate(body, { opacity: [0, 1], transform: ['translateY(-4px)', 'translateY(0px)'] }, { duration: 0.22, ease: F.ease }).finished.then(function () { body.style.transform = ''; });
+        rq.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); body.hidden = !open;
     }
 
-    /* ---------------------------------------------------------------- wiring */
-    function wire() {
-        chips();
-        renderTracks();
-        radioKeys($('ait-level'), 'level'); radioKeys($('ait-length'), 'length');
-        $('ait-track').addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (b) setTrack(b.dataset.v); });
-        $('ait-track').addEventListener('keydown', function (e) {
+    /* --------------------------------------------------------------- wiring */
+    function radios(group, key, after) {
+        group.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (!b) return; choice[key] = b.dataset.v; after(); });
+        group.addEventListener('keydown', function (e) {
             if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key) < 0) return;
             e.preventDefault();
-            var i = TRACKS.findIndex(function (t) { return t.key === setup.track; });
-            i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : TRACKS.length - 1)) % TRACKS.length;
-            setTrack(TRACKS[i].key); $('ait-track').querySelector('[data-v="' + TRACKS[i].key + '"]').focus();
+            var btns = Array.prototype.slice.call(group.querySelectorAll('[role="radio"]'));
+            var i = btns.findIndex(function (b) { return b.dataset.v === choice[key]; });
+            i = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
+            choice[key] = btns[i].dataset.v; after(); group.querySelector('[data-v="' + choice[key] + '"]').focus();
         });
-        $('ait-topics').addEventListener('click', function (e) {
-            var b = e.target.closest('[data-topic]'); if (!b) return;
-            var sel = picked[setup.track], k = b.dataset.topic, at = sel.indexOf(k);
-            if (at >= 0) sel.splice(at, 1); else sel.push(k);
-            // Keep the topics in their listed order.
-            picked[setup.track] = TOPICS[setup.track].map(function (t) { return t[0]; }).filter(function (x) { return sel.indexOf(x) >= 0; });
-            refresh(); var again = $('ait-topics').querySelector('[data-topic="' + k + '"]'); if (again) again.focus();
-        });
-        $('ait-topics-all').onclick = function () {
-            var all = TOPICS[setup.track].map(function (t) { return t[0]; });
-            picked[setup.track] = picked[setup.track].length === all.length ? [] : all;
-            refresh();
-        };
-        pick($('ait-level'), setup.level); pick($('ait-length'), setup.length); refresh();
-        $('ait-form').addEventListener('submit', function (e) { e.preventDefault(); generate(); });
-        $('ait-wait-back').onclick = function () { show('v-setup'); };
-        $('ait-prev').onclick = function () { go(-1); };
-        $('ait-next').onclick = function () { go(1); };
-        $('ait-flag').onclick = function () {
+    }
+    function wire() {
+        renderTests();
+        radios($('apt-tests'), 'test', renderAbout);
+        radios($('apt-mode'), 'mode', renderAbout);
+        renderAbout();
+        $('apt-begin').onclick = begin;
+        $('apt-prev').onclick = function () { go(-1); };
+        $('apt-next').onclick = function () { go(1); };
+        $('apt-check').onclick = checkNow;
+        $('apt-submit').onclick = function () { submit(false); };
+        $('apt-flag').onclick = function () {
             var i = T.at, at = T.flags.indexOf(i);
             if (at >= 0) T.flags.splice(at, 1); else T.flags.push(i);
             this.setAttribute('aria-pressed', String(at < 0)); save(); renderNav();
         };
-        $('ait-opts').addEventListener('click', function (e) { var b = e.target.closest('.ait-opt'); if (b) choose(Number(b.dataset.k)); });
-        $('ait-opts').addEventListener('keydown', function (e) {
-            if (['ArrowDown', 'ArrowUp'].indexOf(e.key) < 0) return;
-            e.preventDefault();
-            var cur = T.choices[T.at] === null ? -1 : T.choices[T.at];
-            var k = e.key === 'ArrowDown' ? (cur + 1) % 4 : (cur + 3) % 4;
-            choose(k); $('ait-opts').querySelector('[data-k="' + k + '"]').focus();
-        });
-        $('ait-navgrid').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; var n = Number(b.dataset.q); renderQ(n, T.at === 'write' ? 1 : (n > T.at ? 1 : -1)); });
-        $('ait-go-write').onclick = openWriting;
-        $('ait-w-back').onclick = function () { renderQ(T.questions.length - 1, -1); };
-        $('ait-answer').addEventListener('input', function () { wordCount(); T.answer = this.value; save(); });
-        $('ait-submit').onclick = function () { submit(false); };
+        $('apt-opts').addEventListener('click', function (e) { var b = e.target.closest('.apt-opt'); if (b && !b.disabled) choose(Number(b.dataset.k)); });
+        $('apt-navgrid').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (!b) return; var n = Number(b.dataset.q); renderQ(n, n > T.at ? 1 : -1); });
         document.addEventListener('keydown', function (e) {
-            if ($('v-test').hidden || !T || T.at === 'write' || e.metaKey || e.ctrlKey || e.altKey) return;
+            if ($('v-test').hidden || !T || e.metaKey || e.ctrlKey || e.altKey) return;
             if (e.target.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('#ws-dialog-overlay.show')) return;
             var k = 'abcd1234'.indexOf(e.key.toLowerCase());
             if (k >= 0) { e.preventDefault(); choose(k % 4); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
             else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
-            else if (e.key.toLowerCase() === 'f') $('ait-flag').click();
+            else if (e.key === 'Enter' && practice() && !$('apt-check').hidden && !$('apt-check').disabled) { e.preventDefault(); checkNow(); }
+            else if (e.key.toLowerCase() === 'f') $('apt-flag').click();
         });
-        // Leaving the tab during the test is noted on the report.
-        document.addEventListener('visibilitychange', function () { if (document.hidden && T && !$('v-test').hidden) { T.away = (T.away || 0) + 1; save(); } });
+        // Leaving the tab during an exam is noted on the result.
+        document.addEventListener('visibilitychange', function () { if (document.hidden && T && !practice() && !$('v-test').hidden) { T.away = (T.away || 0) + 1; save(); } });
         window.addEventListener('beforeunload', function (e) { if (T && !$('v-test').hidden) { e.preventDefault(); e.returnValue = ''; } });
     }
 
     wire();
     var resumed = restore();
-    if (resumed) { T = resumed; T.submitting = false; applySetup(T.setup); startTest(); }
+    if (resumed) { T = resumed; T.submitting = false; choice.test = T.setup.test; choice.mode = T.setup.mode; renderAbout(); startTest(); }
     loadHistory();
 })();
 </script>
