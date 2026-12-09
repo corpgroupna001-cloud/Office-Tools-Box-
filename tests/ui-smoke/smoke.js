@@ -987,6 +987,28 @@ async function interact(page, name, result) {
     await page.screenshot({ path: path.join(OUT, 'aitest-practice-desktop.png') });
     return page.evaluate(() => { const f = document.getElementById('apt-feedback'); return !f.hidden && /Correct\./.test(f.textContent) && !!document.querySelector('.apt-opt.is-right'); });
   });
+  if (name === 'aitest') await expect('the reading comprehension test sets every question on its own passage', async () => {
+    // The practice run above is still open: finish it, then choose another test.
+    await page.click('#apt-submit'); await wait(400);
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#ws-dialog-overlay button')].find(x => /Finish/.test(x.textContent)); if (b) b.click(); });
+    await page.waitForSelector('#apt-other', { visible: true, timeout: 8000 }); await wait(400);
+    await page.click('#apt-other'); await wait(400);
+    await page.click('#apt-tests [data-v="comprehension"]');
+    await page.click('#apt-mode [data-v="practice"]');
+    await page.click('#apt-begin');
+    await page.waitForSelector('#v-test:not([hidden]) .apt-q-text .passage', { timeout: 8000 });
+    if (await page.evaluate(() => document.querySelectorAll('#apt-navgrid .apt-dot').length) !== 12) return false;
+    const passages = [];
+    for (let i = 0; i < 12; i++) {
+      const p = await page.evaluate(() => { const x = document.querySelector('#apt-q-text .passage'); return x ? x.textContent : ''; });
+      if (!p) return false;
+      passages.push(p);
+      if (i === 0) await page.screenshot({ path: path.join(OUT, 'aitest-reading-desktop.png') });
+      if (i === 8) await page.screenshot({ path: path.join(OUT, 'aitest-argument-desktop.png') });
+      await page.keyboard.press('ArrowRight'); await wait(60);
+    }
+    return new Set(passages).size === 12;
+  });
   if (name === 'signin') await expect('the sign-up form scrolls to its button on a short screen', async () => {
     await page.setViewport({ width: 1280, height: 620 });
     // The sign-in visit leaves its "Verified" dialog open; close it first.

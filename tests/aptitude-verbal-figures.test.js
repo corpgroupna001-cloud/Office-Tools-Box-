@@ -28,6 +28,18 @@ test('verbal content: every set has enough items, distinct options, and answers 
     }
   }
   assert.ok(VB.PASSAGES.filter(p => p.main).length >= 10 && VB.PASSAGES.filter(p => p.wic).length >= 10);
+  assert.ok(VB.PASSAGES.filter(p => p.purpose).length >= 8);
+  for (const p of VB.PASSAGES.filter(x => x.purpose)) assert.ok(distinct([p.purpose[0], ...p.purpose[1]]) && p.purpose[1].length === 3 && p.purpose[2].length > 10, p.title);
+  assert.ok(distinct(VB.PASSAGES.map(p => p.text)) && distinct(VB.PASSAGES.flatMap(p => p.s.map(x => x[0]))), 'no passage or statement appears twice');
+  assert.ok(VB.ARGUMENTS.length >= 8);
+  assert.ok(distinct(VB.ARGUMENTS.map(a => a.text)));
+  for (const a of VB.ARGUMENTS) {
+    assert.ok(a.text.length > 120, a.title);
+    for (const part of ['infer', 'assume', 'strengthen', 'weaken']) {
+      const [ans, wrong, why] = a[part];
+      assert.ok(wrong.length === 3 && distinct([ans, ...wrong]) && why.length > 10, `${a.title}.${part}`);
+    }
+  }
   assert.ok(VB.WORDS.length >= 40 && VB.ANALOGIES.length >= 28 && VB.ODD_WORDS.length >= 28);
   for (const [w, syn, ant, others] of VB.WORDS) {
     const all = [syn, ant, ...others].map(x => x.toLowerCase());
@@ -80,7 +92,7 @@ test('every verbal and figure format at every level makes well-formed questions'
         assert.ok(Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.options.length, where);
         assert.ok(q.q.length > 10 && q.ex.length > 10, where);
         assert.ok(!/undefined|NaN|Infinity|\[object/.test(q.q + q.ex + q.options.join('|')), where);
-        if (topic === 'comprehension') assert.match(q.q, /\n\n[\s\S]{100,}\n\n(Statement|Question): /, where);
+        if (topic === 'comprehension' || topic === 'inference') assert.match(q.q, /\n\n[\s\S]{100,}\n\n(Statement|Question): /, where);
         if (q.fig) {
           assert.equal(q.fig.opts.length, 4, where);
           assert.ok(distinct(q.fig.opts.map(F.fkey)), where + ' has two figures alike');
@@ -108,6 +120,31 @@ test('verbal answers match the content they came from', () => {
     q = gen('comprehension', 'contradicted');
     assert.equal(all.find(x => x[0] === right(q))[1], 'False');
     assert.ok(q.options.filter(o => all.find(x => x[0] === o)[1] === 'False').length === 1, q.q);
+
+    q = gen('comprehension', 'cannot-say');
+    assert.equal(all.find(x => x[0] === right(q))[1], 'Cannot say');
+    assert.equal(q.options.filter(o => all.find(x => x[0] === o)[1] === 'Cannot say').length, 1, q.q);
+
+    // Statements I to III: which are true, worked out again from the bank.
+    q = gen('comprehension', 'which-true');
+    const shown = [...q.q.matchAll(/^(I|II|III)\. (.*)$/gm)].map(m => m[2]);
+    assert.equal(shown.length, 3, q.q);
+    const trueOnes = shown.map((x, k) => (all.find(y => y[0] === x)[1] === 'True' ? ['I', 'II', 'III'][k] : null)).filter(Boolean);
+    assert.ok(trueOnes.length >= 1, q.q);
+    const label = trueOnes.length === 1 ? `${trueOnes[0]} only` : trueOnes.length === 2 ? `${trueOnes[0]} and ${trueOnes[1]} only` : 'I, II and III';
+    assert.equal(right(q), label, q.q);
+    assert.ok(distinct(q.options), q.q);
+
+    q = gen('comprehension', 'purpose');
+    const pp = VB.PASSAGES.find(x => q.q.includes(x.text));
+    assert.equal(right(q), pp.purpose[0]);
+
+    for (const part of ['infer', 'assume', 'strengthen', 'weaken']) {
+      q = gen('inference', part);
+      const a = VB.ARGUMENTS.find(x => q.q.includes(`\n\n${x.text}\n\n`));
+      assert.equal(right(q), a[part][0], q.q);
+      assert.deepEqual(q.options.filter(o => o !== a[part][0]).sort(), a[part][1].slice().sort(), q.q);
+    }
 
     q = gen('synonyms', 'closest');
     const w = /"(\w+)"/.exec(q.q)[1].toLowerCase();
