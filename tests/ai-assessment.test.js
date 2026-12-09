@@ -118,6 +118,23 @@ test('the data interpretation test is all tables and charts, then quick calculat
   assert.equal(calc.questions.length, 3);
 });
 
+test('the reading comprehension test: passages, then arguments, and no passage shown twice', () => {
+  const B = require('../lib/aptitude-bank');
+  for (let seed = 1; seed <= 40; seed++) {
+    const [read, argue] = A.buildTest({ test: 'comprehension', mode: 'exam' }, [], B.rngFrom(seed));
+    assert.equal(read.questions.length, 7);
+    assert.equal(argue.questions.length, 5);
+    assert.ok(read.questions.every(q => q.topic === 'comprehension') && argue.questions.every(q => q.topic === 'inference'));
+    assert.ok(new Set(read.questions.map(q => q.format)).size === 7, 'seven passage questions in seven formats');
+    assert.ok(new Set(argue.questions.map(q => q.format)).size === 4, 'the arguments section asks all four kinds');
+    const passages = [...read.questions, ...argue.questions].map(B.passageOf);
+    assert.ok(passages.every(Boolean));
+    assert.equal(new Set(passages).size, passages.length, `seed ${seed}: a passage was shown twice`);
+  }
+  assert.equal(A.TESTS.comprehension.minutes, 15);
+  assert.ok(A.POOLS.verbal.includes('inference'));
+});
+
 test('the sealed token hides the answers and rejects tampering and the wrong key', () => {
   const t = A.seal({ answers: [1, 2, 3] }, 'k1');
   assert.ok(!/answers|\[1,2,3\]/.test(Buffer.from(t.split('.')[2], 'base64url').toString('latin1')));
