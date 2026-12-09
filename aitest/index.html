@@ -128,6 +128,7 @@
         .apt-data th:first-child, .apt-data td:first-child { text-align: left; }
         .apt-data thead th { background: var(--g-fill-2); font-size: 12px; font-weight: 600; color: var(--g-text-2); }
         .apt-data th[scope="row"] { font-weight: 600; color: var(--g-text); background: none; text-transform: none; letter-spacing: 0; }
+        .apt-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
         .apt-data tr:last-child td, .apt-data tr:last-child th { border-bottom: 0; }
         .apt-feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.55; border: 1px solid var(--g-line); background: var(--g-fill-2); color: var(--g-text-2); }
         .apt-feedback b { color: var(--g-text); }
@@ -257,7 +258,7 @@
             <div>
                 <span class="apt-eyebrow">Learning and development</span>
                 <h1 id="apt-title">Aptitude tests</h1>
-                <p>Timed tests in the format employers use: numerical, verbal, logical and non-verbal reasoning. Every test is new each time, every answer is worked out, not guessed, and you see how you rank against everyone who has taken the same test.</p>
+                <p>Timed tests in the format employers use: numerical, verbal, logical and non-verbal reasoning. Every test is built fresh from hundreds of question formats and steers away from the ones you have seen lately. Every answer is worked out, not guessed, and you see how you rank against everyone who has taken the same test.</p>
             </div>
         </div>
         <div class="apt-pick">
@@ -337,7 +338,7 @@
                     <button type="button" class="apt-btn apt-flag" id="apt-flag" aria-pressed="false"><span class="ic ic-flag" aria-hidden="true"></span>Flag</button>
                     <button type="button" class="apt-btn" id="apt-check" hidden>Check answer</button>
                     <span class="sp"></span>
-                    <span class="apt-kbd"><kbd>A</kbd>–<kbd>D</kbd> answer · <kbd>←</kbd><kbd>→</kbd> move</span>
+                    <span class="apt-kbd"><kbd>A</kbd>–<kbd>E</kbd> answer · <kbd>←</kbd><kbd>→</kbd> move</span>
                     <button type="button" class="apt-btn primary" id="apt-next">Next<span class="ic ic-arrow" aria-hidden="true"></span></button>
                 </div>
             </article>
@@ -356,6 +357,8 @@
 <script src="/ui/shell.js"></script>
 <script>WSShell.mount({ active: 'aitest', crumb: 'Aptitude tests', layout: 'b24' });</script>
 <script src="/ui/vendor/supabase-js.js"></script>
+<script src="/aitest/figures.js"></script>
+<script src="/aitest/charts.js"></script>
 <script src="/presence.js"></script>
 <script src="/notifications.js"></script>
 <script>
@@ -365,18 +368,30 @@
     var TESTS = [
         { key: 'mixed', name: 'Mixed aptitude test', icon: 'sparkle', minutes: 12, d: 'Numerical, verbal, logical and non-verbal reasoning in one short test.', tag: 'Popular',
             secs: [['Numerical reasoning', 4], ['Verbal reasoning', 4], ['Logical reasoning', 4], ['Non-verbal reasoning', 3]] },
-        { key: 'numerical', name: 'Numerical reasoning', icon: 'chart', minutes: 15, d: 'Percentages, ratios, rates and reading data tables.',
-            secs: [['Percentages and money', 3], ['Ratios and averages', 3], ['Data interpretation', 3], ['Speed, time and work', 3]] },
-        { key: 'verbal', name: 'Verbal reasoning', icon: 'doc', minutes: 12, d: 'Passages (true, false or cannot say), vocabulary and word relationships.',
-            secs: [['Reading comprehension', 6], ['Vocabulary', 3], ['Word relationships', 3]] },
-        { key: 'logical', name: 'Logical reasoning', icon: 'target', minutes: 12, d: 'Series, syllogisms, codes, directions and patterns.',
-            secs: [['Series', 3], ['Deduction', 3], ['Codes and directions', 3], ['Patterns', 3]] },
-        { key: 'abstract', name: 'Non-verbal reasoning', icon: 'board', minutes: 10, d: 'Figure series and odd-figure-out: abstract patterns, no words or numbers.',
-            secs: [['Figure series', 8], ['Odd figure out', 4]] },
+        { key: 'numerical', name: 'Numerical reasoning', icon: 'chart', minutes: 15, d: 'Arithmetic, ratios, rates, probability and reading tables and charts.',
+            secs: [['Arithmetic', 3], ['Ratios, averages and mixtures', 3], ['Data interpretation', 3], ['Rates, measures and chance', 3]] },
+        { key: 'verbal', name: 'Verbal reasoning', icon: 'doc', minutes: 12, d: 'Passages, vocabulary, grammar, idioms and sentence order.',
+            secs: [['Reading comprehension', 4], ['Vocabulary', 3], ['Grammar and usage', 3], ['Word relationships and order', 2]] },
+        { key: 'logical', name: 'Logical reasoning', icon: 'target', minutes: 15, d: 'Series, codes, deduction, arrangements and puzzles.',
+            secs: [['Series and codes', 3], ['Deduction', 3], ['Arrangements and puzzles', 3], ['Directions, time and patterns', 3]] },
+        { key: 'abstract', name: 'Non-verbal reasoning', icon: 'board', minutes: 12, d: 'Figure series, matrices, analogies and mirror images: no words or numbers.',
+            secs: [['Figure series', 4], ['Figure matrices', 3], ['Figure analogies', 3], ['Odd one out and mirror images', 2]] },
+        { key: 'data', name: 'Data interpretation', icon: 'dashboard', minutes: 15, d: 'Tables, bar, line and pie charts, and the arithmetic to read them fast.',
+            secs: [['Tables and charts', 7], ['Quick calculation', 3]] },
         { key: 'full', name: 'Full aptitude battery', icon: 'report', minutes: 30, d: 'A longer test across all four areas, like a full recruitment assessment.',
             secs: [['Numerical reasoning', 8], ['Verbal reasoning', 8], ['Logical reasoning', 8], ['Non-verbal reasoning', 6]] }
     ];
     var STORE = 'ws-aptitude-v2';
+    // The question formats this browser was given lately (most recent first). The
+    // server steers each new test away from them, so retakes ask differently.
+    var RECENT = 'ws-aptitude-recent';
+    var LETTERS = 'ABCDE';
+    function recentFormats() { try { var x = JSON.parse(localStorage.getItem(RECENT) || '[]'); return Array.isArray(x) ? x.slice(0, 200) : []; } catch (e) { return []; } }
+    function rememberFormats(qs) {
+        var fresh = qs.map(function (q) { return q.format; }).filter(Boolean).reverse();
+        var all = fresh.concat(recentFormats()).filter(function (f, i, a) { return a.indexOf(f) === i; }).slice(0, 200);
+        try { localStorage.setItem(RECENT, JSON.stringify(all)); } catch (e) { /* private mode */ }
+    }
     var $ = function (id) { return document.getElementById(id); };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var fx = function () { return window.WSFx && !window.WSFx.reduced && window.WSFx.animate ? window.WSFx : null; };
@@ -425,42 +440,26 @@
         window.scrollTo(0, 0);
     }
 
-    /* ------------------------------------------------------------- figures */
-    // Draws a figure the server described (lib/aptitude-bank.js): shape k,
-    // sides n, rotation r, shaded f, dots d, corner marker m, mirrored x.
-    function figSvg(f) {
-        var fill = f.f ? 'currentColor' : 'none', shape;
-        if (f.k === 'poly') {
-            var pts = [];
-            for (var i = 0; i < f.n; i++) { var a = (-90 + 360 * i / f.n) * Math.PI / 180; pts.push((40 + 20 * Math.cos(a)).toFixed(1) + ',' + (36 + 20 * Math.sin(a)).toFixed(1)); }
-            shape = '<polygon points="' + pts.join(' ') + '" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>';
-        } else if (f.k === 'arrow') {
-            shape = '<path d="M40 13 L56 32 H46 V58 H34 V32 H24 Z" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" transform="rotate(' + (f.r || 0) + ' 40 36)"/>';
-        } else {
-            shape = '<g transform="rotate(' + (f.r || 0) + ' 40 36)' + (f.x ? ' translate(80 0) scale(-1 1)' : '') + '"><rect x="29" y="14" width="4" height="44" rx="1" fill="currentColor"/>' +
-                '<path d="M33 15 L54 23 L33 32 Z" fill="' + fill + '" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></g>';
-        }
-        var dots = '';
-        for (var j = 0; j < (f.d || 0); j++) dots += '<circle cx="' + (40 - ((f.d - 1) * 4) + j * 8) + '" cy="72" r="2.7" fill="currentColor"/>';
-        var corners = [[4, 4], [68, 4], [68, 64], [4, 64]];
-        var mark = f.m >= 0 && f.m <= 3 ? '<rect x="' + corners[f.m][0] + '" y="' + corners[f.m][1] + '" width="8" height="8" rx="1.5" fill="currentColor"/>' : '';
-        return '<svg class="fig" viewBox="0 0 80 80" aria-hidden="true">' + shape + dots + mark + '</svg>';
-    }
-    function seqHtml(fig) {
-        if (!fig || !fig.seq) return '';
-        return '<div class="apt-seq" role="img" aria-label="A series of four figures followed by a missing fifth">' +
-            fig.seq.map(function (s) { return '<div class="cell">' + figSvg(s) + '</div>'; }).join('') + '<div class="cell q">?</div></div>';
-    }
-    function tableHtml(d) {
-        return '<p class="apt-data-cap">' + esc(d.caption) + '</p><table class="apt-data" aria-label="' + esc(d.caption) + '"><thead><tr>' + d.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            d.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
-    }
-    /** Question text: a passage and its statement get their own blocks. */
+    /* ------------------------------------------------- figures and charts */
+    // Drawn from what the server described: figures by /aitest/figures.js,
+    // tables and charts by /aitest/charts.js.
+    (function () {
+        var css = [window.AptFigures && window.AptFigures.css, window.AptCharts && window.AptCharts.css].filter(Boolean).join('\n');
+        if (css) { var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+    })();
+    function figSvg(f) { return window.AptFigures ? window.AptFigures.svg(f) : ''; }
+    function figPrompt(fig) { return fig && window.AptFigures ? window.AptFigures.promptHtml(fig) : ''; }
+    function dataHtml(d) { return d && window.AptCharts ? window.AptCharts.html(d) : ''; }
+    function extraHtml(q) { return dataHtml(q.data) + figPrompt(q.fig); }
+
+    /** Question text: a passage and its statement or question get their own blocks. */
     function qHtml(text) {
-        var m = /^([\s\S]*?)\n\n([\s\S]*?)\n\nStatement: ([\s\S]*)$/.exec(text);
+        var m = /^([\s\S]*?)\n\n([\s\S]*?)\n\n(Statement|Question): ([\s\S]*)$/.exec(text);
         if (!m) return esc(text);
-        return esc(m[1]) + '<span class="passage">' + esc(m[2]) + '</span><span class="stmt"><b>Statement:</b> ' + esc(m[3]) + '</span>';
+        return esc(m[1]) + '<span class="passage">' + esc(m[2]) + '</span><span class="stmt"><b>' + m[3] + ':</b> ' + esc(m[4]) + '</span>';
     }
+    /** The one-line title of a question in the answer review. */
+    function qTitle(text) { var m = /(?:Statement|Question): ([\s\S]*)$/.exec(text); return m ? m[1] : text.split('\n')[0]; }
 
     /* -------------------------------------------------------- choose a test */
     function renderTests() {
@@ -532,7 +531,8 @@
         var t = testOf(choice.test);
         waiting('Preparing your test', t.name + ' · ' + count(t) + ' questions');
         try {
-            var r = await api({ mode: 'assessment', test: choice.test, run: choice.mode });
+            var r = await api({ mode: 'assessment', test: choice.test, run: choice.mode, recent: recentFormats() });
+            rememberFormats(r.questions);
             T = { token: r.token, setup: r.setup, sections: r.sections, questions: r.questions,
                   choices: r.questions.map(function () { return null; }), checked: r.questions.map(function () { return null; }), flags: [], at: 0,
                   startedAt: Date.now(), deadline: r.setup.minutes ? Date.now() + r.setup.minutes * 60000 : 0, away: 0 };
@@ -589,17 +589,17 @@
         $('apt-q-skill').textContent = q.skill || ''; $('apt-q-skill').hidden = !q.skill || q.skill === secName(q.section);
         $('apt-q-num').textContent = 'Question ' + (i + 1) + ' of ' + T.questions.length;
         $('apt-q-text').innerHTML = qHtml(q.q);
-        $('apt-q-extra').innerHTML = (q.data ? tableHtml(q.data) : '') + seqHtml(q.fig);
+        $('apt-q-extra').innerHTML = extraHtml(q);
         var c = T.checked[i];
         $('apt-opts').className = 'apt-opts' + (figs ? ' figs' : '');
         $('apt-opts').innerHTML = q.options.map(function (o, k) {
             var on = T.choices[i] === k;
             var mark = c ? (k === c.correct ? ' is-right' : (on ? ' is-wrong' : '')) : '';
-            return '<button type="button" class="apt-opt' + mark + '" role="radio" aria-checked="' + on + '" aria-label="' + esc(figs ? o : 'ABCD'[k] + ': ' + o) + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"' + (c ? ' disabled' : '') + '>' +
-                '<span class="k">' + 'ABCD'[k] + '</span>' + (figs ? figSvg(q.fig.opts[k]) : '<span>' + esc(o) + '</span>') + '</button>';
+            return '<button type="button" class="apt-opt' + mark + '" role="radio" aria-checked="' + on + '" aria-label="' + esc(figs ? o : LETTERS[k] + ': ' + o) + '" tabindex="' + (on || (T.choices[i] === null && k === 0) ? 0 : -1) + '" data-k="' + k + '"' + (c ? ' disabled' : '') + '>' +
+                '<span class="k">' + LETTERS[k] + '</span>' + (figs ? figSvg(q.fig.opts[k]) : '<span>' + esc(o) + '</span>') + '</button>';
         }).join('');
         var fb = $('apt-feedback');
-        if (c) { fb.hidden = false; fb.className = 'apt-feedback ' + (c.right ? 'ok' : 'no'); fb.innerHTML = '<b>' + (c.right ? 'Correct.' : 'Not quite: the answer is ' + 'ABCD'[c.correct] + '.') + '</b> ' + esc(c.ex); }
+        if (c) { fb.hidden = false; fb.className = 'apt-feedback ' + (c.right ? 'ok' : 'no'); fb.innerHTML = '<b>' + (c.right ? 'Correct.' : 'Not quite: the answer is ' + LETTERS[c.correct] + '.') + '</b> ' + esc(c.ex); }
         else fb.hidden = true;
         $('apt-check').hidden = !practice() || !!c;
         $('apt-check').disabled = T.choices[i] === null;
@@ -719,11 +719,11 @@
             '<section class="apt-card apt-review" aria-labelledby="apt-rev-h"><h2 id="apt-rev-h">Answer review <button type="button" class="apt-btn ghost" id="apt-rev-all" style="min-height:32px">Expand all</button></h2>' +
                 res.questions.map(function (q, i) {
                     var v = r.review[i] || {}, pick = res.choices[i], figs = !!(q.fig && q.fig.opts);
-                    var label = function (k) { return 'ABCD'[k] + (figs ? '' : ': ' + esc(q.options[k])); };
+                    var label = function (k) { return LETTERS[k] + (figs ? '' : ': ' + esc(q.options[k])); };
                     var mk = pick === null ? 's' : v.right ? 'y' : 'n';
-                    return '<div class="apt-rq"><button type="button" aria-expanded="false"><span class="mark ' + mk + '" aria-label="' + (pick === null ? 'Not answered' : v.right ? 'Correct' : 'Incorrect') + '">' + (pick === null ? '–' : v.right ? '✓' : '✕') + '</span><span class="t">' + (i + 1) + '. ' + esc((/Statement: ([\s\S]*)$/.exec(q.q) || [0, q.q.split('\n')[0]])[1]) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
-                        '<div class="body" hidden><p class="qfull">' + qHtml(q.q) + '</p>' + (q.data ? tableHtml(q.data) : '') + seqHtml(q.fig) +
-                        (figs ? '<div class="apt-opts figs" aria-hidden="true">' + q.fig.opts.map(function (f, k) { return '<div class="apt-opt' + (k === v.correct ? ' is-right' : k === pick ? ' is-wrong' : '') + '"><span class="k">' + 'ABCD'[k] + '</span>' + figSvg(f) + '</div>'; }).join('') + '</div>' : '') +
+                    return '<div class="apt-rq"><button type="button" aria-expanded="false"><span class="mark ' + mk + '" aria-label="' + (pick === null ? 'Not answered' : v.right ? 'Correct' : 'Incorrect') + '">' + (pick === null ? '–' : v.right ? '✓' : '✕') + '</span><span class="t">' + (i + 1) + '. ' + esc(qTitle(q.q)) + '</span><span class="ic ic-chevron chev" aria-hidden="true"></span></button>' +
+                        '<div class="body" hidden><p class="qfull">' + qHtml(q.q) + '</p>' + extraHtml(q) +
+                        (figs ? '<div class="apt-opts figs" aria-hidden="true">' + q.fig.opts.map(function (f, k) { return '<div class="apt-opt' + (k === v.correct ? ' is-right' : k === pick ? ' is-wrong' : '') + '"><span class="k">' + LETTERS[k] + '</span>' + figSvg(f) + '</div>'; }).join('') + '</div>' : '') +
                         '<div class="ans">' +
                             (pick === null ? '<div class="wrong">You did not answer.</div>' : '<div class="' + (v.right ? 'right' : 'wrong') + '"><b>Your answer:</b> ' + label(pick) + '</div>') +
                             (v.right ? '' : '<div class="right"><b>Correct answer:</b> ' + label(v.correct) + '</div>') +
@@ -789,8 +789,8 @@
         document.addEventListener('keydown', function (e) {
             if ($('v-test').hidden || !T || e.metaKey || e.ctrlKey || e.altKey) return;
             if (e.target.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('#ws-dialog-overlay.show')) return;
-            var k = 'abcd1234'.indexOf(e.key.toLowerCase());
-            if (k >= 0) { e.preventDefault(); choose(k % 4); return; }
+            var k = 'abcde12345'.indexOf(e.key.toLowerCase());
+            if (k >= 0) { e.preventDefault(); choose(k % 5); return; }
             if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
             else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
             else if (e.key === 'Enter' && practice() && !$('apt-check').hidden && !$('apt-check').disabled) { e.preventDefault(); checkNow(); }

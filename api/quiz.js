@@ -1,7 +1,8 @@
 // The AI quiz generator and the aptitude tests (one function: the Hobby plan
 // allows 12, see README).
 //   POST { topic, difficulty }                 -> { questions: [...] }  10 fresh MCQs (/mcqquiz), AI
-//   POST { mode: 'assessment', test, run }     -> an aptitude test (run: exam|practice) (/aitest)
+//   POST { mode: 'assessment', test, run, recent } -> an aptitude test (run: exam|practice) (/aitest);
+//                                                 recent: question formats seen lately, to avoid
 //   POST { mode: 'check', token, index, pick } -> one answer, practice mode only
 //   POST { mode: 'grade', token, choices }     -> scores, percentile, report, answers
 // The aptitude tests need no AI: lib/ai-assessment.js and lib/aptitude-bank.js.
@@ -174,7 +175,8 @@ function openToken(res, token, user, apiKey) {
 /** A new test: built from the question bank in a few milliseconds, answers sealed. */
 function assessment(res, body, user, apiKey) {
   const setup = A.normaliseSetup(body);
-  const sections = A.plan(setup).map(s => ({ key: s.key, name: s.name, questions: A.buildSection(s) }));
+  // recent: the question formats this browser saw lately, so the new test asks differently.
+  const sections = A.buildTest(setup, A.normaliseRecent(body));
   return res.status(200).json({ ...A.packTest(setup, sections, user.id, assessmentSecret(apiKey)), source: 'bank' });
 }
 

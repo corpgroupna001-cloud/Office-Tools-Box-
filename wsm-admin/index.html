@@ -1952,7 +1952,7 @@
         let aiData = null, aiSectionChart = null, aiBandChart = null;
         const AI_BANDS = [['expert', 'Outstanding'], ['strong', 'Strong'], ['proficient', 'Proficient'], ['developing', 'Developing'], ['foundation', 'Needs development']];
         // Older results carry a seniority level; aptitude tests carry the test (difficulty is the test key).
-        const AI_LEVEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced', mixed: 'Exam', numerical: 'Exam', verbal: 'Exam', logical: 'Exam', abstract: 'Exam', full: 'Exam' };
+        const AI_LEVEL = { entry: 'Foundation', mid: 'Intermediate', senior: 'Advanced', mixed: 'Exam', numerical: 'Exam', verbal: 'Exam', logical: 'Exam', abstract: 'Exam', data: 'Exam', full: 'Exam' };
         /** The sections the rows have results for, most common first (at most eight). */
         function aiSectionKeys(rows) {
             const m = new Map();

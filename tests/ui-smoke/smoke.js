@@ -277,7 +277,7 @@ async function aiQuiz(req, res) {
     const first = q => { const o = q.options.slice(); const [c] = o.splice(q.correct, 1); o.unshift(c);
       const fig = q.fig ? { ...q.fig, opts: (() => { const f = q.fig.opts.slice(); const [x] = f.splice(q.correct, 1); f.unshift(x); return f; })() } : undefined;
       return { ...q, options: q.fig ? q.options : o, correct: 0, ...(fig ? { fig } : {}) }; };
-    const sections = AI.plan(setup).map(s => ({ key: s.key, name: s.name, questions: AI.buildSection(s).map(first) }));
+    const sections = AI.buildTest(setup, AI.normaliseRecent(body)).map(s => ({ ...s, questions: s.questions.map(first) }));
     return send(res, 200, { ...AI.packTest(setup, sections, F.session().user.id, secret), source: 'fixture' });
   }
   const sealed = AI.unseal(body.token, secret);

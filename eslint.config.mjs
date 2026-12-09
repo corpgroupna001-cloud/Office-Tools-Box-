@@ -16,6 +16,8 @@ const SHARED = Object.fromEntries([
   'WSCard', 'WSCreate', 'WSLiveWall', 'WSCrmPerms', 'WSDocEditors', 'WSCrm', 'WSAdminEmployees', 'WSAdminPeople',
   'WSAdminRouter', 'WSMfa', 'wsDialog', 'wsCmdK', 'wsIsOnlineByLastSeen', 'wsRenderOnlineDot',
   'WSAdminResetInactivityTimer', 'WSAdminLock', 'WSFavorites', 'WSNotifPrefs', 'WSCallMesh',
+  // The aptitude tests' figure and chart renderers (aitest/figures.js, aitest/charts.js).
+  'AptFigures', 'AptCharts',
   // Admin console helpers defined by wsm-admin/index.html for admin/*.js.
   'escapeHtml', 'adminFetch', 'adminAuthenticated', 'empNameHtml',
   // Page helpers the home page defines for its own inline blocks.
