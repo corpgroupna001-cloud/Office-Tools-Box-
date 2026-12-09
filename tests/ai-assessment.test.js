@@ -78,6 +78,46 @@ test('each section gets harder: easy, then medium, then hard', () => {
   assert.deepEqual(qs.map(q => q.level), ['entry', 'entry', 'entry', 'mid', 'mid', 'mid', 'senior', 'senior', 'senior']);
 });
 
+test('variety: no format twice in a test while others are left, and retakes steer away from recent formats', () => {
+  const B = require('../lib/aptitude-bank');
+  for (const k of Object.keys(A.TESTS)) {
+    const qs = A.buildTest({ test: k, mode: 'exam' }, [], B.rngFrom(k.length * 7919)).flatMap(s => s.questions);
+    const formats = qs.map(q => q.format);
+    // A format repeats only once every format of its topic at that level has been used.
+    formats.forEach((f, i) => {
+      if (formats.indexOf(f) === i) return;
+      const q = qs[i];
+      const avail = B.formatsOf(q.topic, q.level).map(x => q.topic + '.' + x.id);
+      assert.ok(avail.every(x => formats.slice(0, i).includes(x)), `${k}: ${f} repeated while others were left`);
+    });
+  }
+  // A retake reuses a format only when its topic has no format left that neither test has asked yet.
+  for (const k of Object.keys(A.TESTS)) {
+    const first = A.buildTest({ test: k, mode: 'exam' }, [], B.rngFrom(11)).flatMap(s => s.questions.map(q => q.format));
+    const second = A.buildTest({ test: k, mode: 'exam' }, first, B.rngFrom(12)).flatMap(s => s.questions);
+    second.forEach((q, i) => {
+      if (!first.includes(q.format)) return;
+      const asked = first.concat(second.slice(0, i).map(x => x.format));
+      const unseen = B.formatsOf(q.topic, q.level).map(x => q.topic + '.' + x.id).filter(x => !asked.includes(x));
+      assert.deepEqual(unseen, [], `${k}: the retake asked ${q.format} again while ${unseen.join(', ')} was unseen`);
+    });
+    const fresh = second.filter(q => !first.includes(q.format)).length;
+    if (k === 'numerical' || k === 'logical') assert.ok(fresh >= second.length - 2, `${k}: only ${fresh} of ${second.length} formats were new`);
+  }
+  assert.deepEqual(A.normaliseRecent({ recent: ['percent.successive', 'x', 42, '__proto__', 'percent.successive', 'series.wrong-term', 'a.' + 'b'.repeat(60)] }), ['percent.successive', 'series.wrong-term']);
+  assert.deepEqual(A.normaliseRecent({ recent: 'percent.of' }), []);
+  assert.equal(A.normaliseRecent({ recent: Array.from({ length: 900 }, (_, i) => 'series.f' + i) }).length, 300);
+});
+
+test('the data interpretation test is all tables and charts, then quick calculation', () => {
+  const B = require('../lib/aptitude-bank');
+  const [charts, calc] = A.buildTest({ test: 'data', mode: 'exam' }, [], B.rngFrom(21));
+  assert.equal(charts.questions.length, 7);
+  assert.ok(charts.questions.every(q => q.topic === 'data'));
+  assert.ok(new Set(charts.questions.map(q => q.format)).size >= 6, 'seven chart questions in at least six formats');
+  assert.equal(calc.questions.length, 3);
+});
+
 test('the sealed token hides the answers and rejects tampering and the wrong key', () => {
   const t = A.seal({ answers: [1, 2, 3] }, 'k1');
   assert.ok(!/answers|\[1,2,3\]/.test(Buffer.from(t.split('.')[2], 'base64url').toString('latin1')));
@@ -99,6 +139,12 @@ test('scoring is per section and per topic and ignores invalid picks', () => {
   assert.equal(s.review[2].pick, null);
   assert.equal(A.band(86).key, 'expert');
   assert.equal(A.band(39).key, 'foundation');
+});
+
+test('scoring accepts a fifth option ("None of these") and nothing beyond it', () => {
+  const sealed = { sections: [{ key: 'numerical', name: 'Numerical', n: 3 }], answers: [4, 4, 0], ex: ['', '', ''], topics: ['percent', 'percent', 'ratio'] };
+  const s = A.scoreChoices(sealed, [4, 5, 0]);
+  assert.deepEqual(s.review.map(r => [r.pick, r.right]), [[4, true], [null, false], [0, true]]);
 });
 
 test('the percentile counts the share who scored lower, ties as half', () => {
@@ -131,6 +177,9 @@ test('assessment: signed in only; built instantly with no AI; answers stay seale
   assert.deepEqual([r.body.setup.minutes, r.body.setup.name, r.body.setup.mode], [12, 'Mixed aptitude test', 'exam']);
   for (const q of r.body.questions) { assert.equal(q.correct, undefined); assert.equal(q.ex, undefined); assert.ok(q.options.length >= 3); }
   assert.ok(r.body.questions.filter(q => q.section === 'abstract').every(q => q.fig && q.fig.opts.length === 4), 'non-verbal questions carry their figures');
+  assert.ok(r.body.questions.every(q => /^[a-z]+\.[a-z0-9-]+$/.test(q.format)), 'each question names its format');
+  const again = await call({ mode: 'assessment', test: 'numerical', recent: r.body.questions.map(q => q.format) });
+  assert.equal(again.code, 200);
 });
 
 test('check: practice reveals one answer at a time; an exam never does', async () => {
